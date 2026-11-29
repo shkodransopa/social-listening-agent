@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { NavLink } from "@/components/nav-link";
 import { Badge } from "@/components/ui/badge";
 
 export function SiteHeader() {
@@ -21,12 +22,8 @@ export function SiteHeader() {
 
         {/* Navigation */}
         <nav className="flex items-center gap-4 text-sm font-medium">
-          <Link href="/" className="hover:text-primary">
-            Search
-          </Link>
-          <Link href="/leads" className="hover:text-primary">
-            Leads
-          </Link>
+          <NavLink href="/">Search</NavLink>
+          <NavLink href="/leads">Leads</NavLink>
           <Badge variant="outline" className="hidden sm:inline-flex">
             <ShieldCheck />
             Human review on

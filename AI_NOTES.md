@@ -38,6 +38,10 @@ wrong. I use it for the write-up.
   row: saving, reading back, saving the same person again (stopped by the UNIQUE rule), an
   unknown life event (stopped by the CHECK rule) and a post that contains SQL (stored as plain
   text). Then it deleted the test row.
+- It tested the Approve & copy and Skip buttons in the browser without using Groq: the search
+  and the message were faked inside the page, while saving went to the real database. The
+  test also found an older bug: on a phone the page was wider than the screen, because a long
+  handle in the panel set the width of the grid. One class (`grid-cols-1`) fixed it.
 
 ## Where AI got things wrong (and what happened)
 

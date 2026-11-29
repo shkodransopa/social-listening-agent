@@ -25,7 +25,7 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
   const remaining = people.length - visible;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
       <section aria-label="Search results" className="space-y-3">
         <div>
           <h2 className="font-heading text-lg font-semibold">

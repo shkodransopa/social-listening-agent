@@ -27,6 +27,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <SiteHeader />
         {children}
+        <footer className="border-t bg-white">
+          <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-muted-foreground">
+            Nothing is sent automatically. A person reviews every message.
+          </p>
+        </footer>
       </body>
     </html>
   );

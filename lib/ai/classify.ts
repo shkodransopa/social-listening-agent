@@ -1,7 +1,7 @@
 import "server-only";
 import Groq from "groq-sdk";
 import { z } from "zod";
-import { MODEL } from "@/lib/ai/groq";
+import { MODEL, retryOnJsonFailure } from "@/lib/ai/groq";
 import { CLASSIFY_PROMPT } from "@/lib/prompts";
 import type { Post } from "@/lib/sources/bluesky";
 
@@ -53,23 +53,26 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
   const today = new Date().toISOString().slice(0, 10); // e.g. "2026-11-29"
 
   const groq = new Groq(); // reads GROQ_API_KEY from the environment
-  const completion = await groq.chat.completions.create({
-    model: MODEL,
-    reasoning_effort: "low", // less thinking = fewer tokens, enough for sorting
-    max_completion_tokens: 3000,
-    messages: [
-      { role: "system", content: CLASSIFY_PROMPT },
-      { role: "user", content: `Today is ${today}.\n\nPosts:\n${input}` },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: "classify_posts",
-        strict: true,
-        schema: ANSWER_JSON_SCHEMA,
+  // Groq now and then fails to make valid JSON; then retryOnJsonFailure asks once more
+  const completion = await retryOnJsonFailure(() =>
+    groq.chat.completions.create({
+      model: MODEL,
+      reasoning_effort: "low", // less thinking = fewer tokens, enough for sorting
+      max_completion_tokens: 3000,
+      messages: [
+        { role: "system", content: CLASSIFY_PROMPT },
+        { role: "user", content: `Today is ${today}.\n\nPosts:\n${input}` },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "classify_posts",
+          strict: true,
+          schema: ANSWER_JSON_SCHEMA,
+        },
       },
-    },
-  });
+    }),
+  );
 
   // Read the AI's JSON and check it against the schema (throws if it does not match)
   const content = completion.choices[0]?.message.content ?? "";

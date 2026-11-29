@@ -2,7 +2,7 @@ import "server-only";
 import Groq from "groq-sdk";
 import { z } from "zod";
 import type { LifeEventId } from "@/lib/ai/classify";
-import { MODEL } from "@/lib/ai/groq";
+import { MODEL, retryOnJsonFailure } from "@/lib/ai/groq";
 import { DRAFT_PROMPT } from "@/lib/prompts";
 
 // The answer we want from the AI: just the message.
@@ -21,27 +21,30 @@ export type DraftInput = {
 // Asks the AI to write the first message to one person.
 export async function draftMessage(input: DraftInput): Promise<string> {
   const groq = new Groq(); // reads GROQ_API_KEY from the environment
-  const completion = await groq.chat.completions.create({
-    model: MODEL,
-    reasoning_effort: "low",
-    max_completion_tokens: 1000,
-    messages: [
-      { role: "system", content: DRAFT_PROMPT },
-      {
-        role: "user",
-        content: JSON.stringify({
-          lifeEvent: input.lifeEvent,
-          name: input.name,
-          post: input.postText.slice(0, 600),
-          signature: input.signature,
-        }),
+  // Groq now and then fails to make valid JSON; then retryOnJsonFailure asks once more
+  const completion = await retryOnJsonFailure(() =>
+    groq.chat.completions.create({
+      model: MODEL,
+      reasoning_effort: "low",
+      max_completion_tokens: 1000,
+      messages: [
+        { role: "system", content: DRAFT_PROMPT },
+        {
+          role: "user",
+          content: JSON.stringify({
+            lifeEvent: input.lifeEvent,
+            name: input.name,
+            post: input.postText.slice(0, 600),
+            signature: input.signature,
+          }),
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "draft_message", strict: true, schema: ANSWER_JSON_SCHEMA },
       },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: { name: "draft_message", strict: true, schema: ANSWER_JSON_SCHEMA },
-    },
-  });
+    }),
+  );
 
   // Read the AI's JSON and check it against the schema (throws if it does not match)
   const content = completion.choices[0]?.message.content ?? "";

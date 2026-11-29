@@ -61,3 +61,9 @@ wrong. I use it for the write-up.
   had to ask again. Now it checks the language before every reply.
 - It started a check against the live search without asking, and that uses my free Groq
   tokens. I stopped it; now it asks before any test that calls Groq.
+- On the live link the AI stopped working with "400 Failed to generate JSON" (we found it in
+  the Vercel runtime log, because the code logs every AI error). Its first guess was that the
+  AI had run out of tokens. A local test of the same search proved the guess wrong: it used
+  only 906 of the 3,000 allowed tokens and came back fine. Groq simply fails to make valid
+  JSON now and then, so the code now tries exactly once more in that case
+  (`retryOnJsonFailure` in `lib/ai/groq.ts`), tested with fake errors.

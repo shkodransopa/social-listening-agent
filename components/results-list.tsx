@@ -1,45 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { PersonPanel } from "@/components/person-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import type { LifeEventId, Person } from "@/lib/ai/classify";
-import { LIFE_EVENTS } from "@/lib/life-events";
+import type { Person } from "@/lib/ai/classify";
+import { EVENT_COLORS, eventLabel, initials, timeAgo } from "@/lib/format";
 
 // How many people we show at first, and how many each "Show more" adds
 const PAGE_SIZE = 20;
-
-// Tag colors for each life event (from the design)
-const EVENT_COLORS: Record<LifeEventId, string> = {
-  new_baby: "border-blue-200 bg-blue-50 text-blue-800",
-  new_home: "border-green-200 bg-green-50 text-green-800",
-  loss_of_parent: "border-amber-200 bg-amber-50 text-amber-800",
-  new_business: "border-purple-200 bg-purple-50 text-purple-800",
-};
-
-// "new_baby" -> "New baby"
-function eventLabel(id: LifeEventId): string {
-  return LIFE_EVENTS.find((event) => event.id === id)?.label ?? id;
-}
-
-// Turns a date like "2026-11-28T23:23:44.551Z" into "3 h ago"
-function timeAgo(isoDate: string): string {
-  const minutes = Math.round((Date.now() - new Date(isoDate).getTime()) / 60000);
-  if (minutes < 60) return `${Math.max(minutes, 1)} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
-}
-
-// "Jordan Lee" -> "JL", "megsmith.bsky.social" -> "M", "Star ☆" -> "S"
-function initials(name: string): string {
-  const letters = name
-    .split(/\s+/)
-    .map((word) => Array.from(word)[0] ?? "")
-    .filter((char) => /[\p{L}\p{N}]/u.test(char)); // letters and digits only
-  return letters.slice(0, 2).join("").toUpperCase() || "?";
-}
 
 type ResultsListProps = {
   people: Person[];
@@ -47,67 +16,76 @@ type ResultsListProps = {
   aiError?: string;
 };
 
-// The people the search found, after the AI filtered the posts.
+// The people the search found (left) and the panel for the selected person (right).
 export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) {
   const [visible, setVisible] = useState(PAGE_SIZE);
+  // The person whose panel is open (null = none yet)
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = people.find((person) => person.id === selectedId) ?? null;
   const remaining = people.length - visible;
 
   return (
-    <section aria-label="Search results" className="space-y-3">
-      <div>
-        <h2 className="font-heading text-lg font-semibold">
-          {people.length} {people.length === 1 ? "person" : "people"} found
-        </h2>
-        {filteredOut > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {filteredOut} posts filtered out by AI: ads, news, jokes and old memories.
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
+      <section aria-label="Search results" className="space-y-3">
+        <div>
+          <h2 className="font-heading text-lg font-semibold">
+            {people.length} {people.length === 1 ? "person" : "people"} found
+          </h2>
+          {filteredOut > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {filteredOut} posts filtered out by AI: ads, news, jokes and old memories.
+            </p>
+          )}
+        </div>
+
+        {aiError && (
+          <p
+            role="status"
+            className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            {aiError}
           </p>
         )}
-      </div>
 
-      {aiError && (
-        <p
-          role="status"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-        >
-          {aiError}
-        </p>
-      )}
+        {people.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No one found. Try other keywords or a longer time range.
+          </p>
+        )}
 
-      {people.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No one found. Try other keywords or a longer time range.
-        </p>
-      )}
-
-      <ul className="space-y-3">
-        {people.slice(0, visible).map((person) => {
-          const name = person.authorName ?? person.authorHandle;
-          const ai = person.ai;
-          return (
-            <li key={person.id}>
-              <Card>
-                <CardContent className="flex gap-3">
-                  <div
+        <ul className="space-y-3">
+          {people.slice(0, visible).map((person) => {
+            const name = person.authorName ?? person.authorHandle;
+            const ai = person.ai;
+            return (
+              <li key={person.id}>
+                {/* The whole card is a button that opens the panel */}
+                <button
+                  type="button"
+                  aria-pressed={person.id === selectedId}
+                  onClick={() => setSelectedId(person.id)}
+                  className="flex w-full cursor-pointer gap-3 rounded-xl bg-card p-4 text-left text-sm ring-1 ring-foreground/10 transition hover:ring-primary/40 aria-pressed:ring-2 aria-pressed:ring-primary"
+                >
+                  <span
                     aria-hidden="true"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground"
                   >
                     {initials(name)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  </span>
+                  <span className="block min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-medium">{name}</span>
                       <span className="text-muted-foreground">
                         Bluesky · {timeAgo(person.postedAt)}
                       </span>
-                    </div>
-                    <p className="mt-1 line-clamp-4 text-sm whitespace-pre-line">
+                    </span>
+                    <span className="mt-1 line-clamp-4 block whitespace-pre-line">
                       {person.postText}
-                    </p>
+                    </span>
 
                     {/* Tags: the life event and how sure the AI is.
                         If the AI could not check the post, we show the keyword instead. */}
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="mt-3 flex flex-wrap items-center gap-2">
                       {ai && ai.lifeEvent !== "none" ? (
                         <>
                           <Badge variant="outline" className={EVENT_COLORS[ai.lifeEvent]}>
@@ -126,36 +104,38 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
                       ) : (
                         <Badge variant="outline">{person.keyword}</Badge>
                       )}
-                      <a
-                        href={person.postUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ml-auto text-sm font-medium text-primary hover:underline"
-                      >
-                        Open on Bluesky
-                      </a>
-                    </div>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
 
-                    {ai && (
-                      <p className="mt-2 text-xs text-muted-foreground">Why: {ai.reason}</p>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
+        {remaining > 0 && (
+          <Button
+            variant="outline"
+            className="h-11 w-full"
+            onClick={() => setVisible(visible + PAGE_SIZE)}
+          >
+            Show {Math.min(remaining, PAGE_SIZE)} more
+          </Button>
+        )}
+      </section>
 
-      {remaining > 0 && (
-        <Button
-          variant="outline"
-          className="h-11 w-full"
-          onClick={() => setVisible(visible + PAGE_SIZE)}
-        >
-          Show {Math.min(remaining, PAGE_SIZE)} more
-        </Button>
-      )}
-    </section>
+      {/* The panel: on the right on wide screens (it stays in view while you scroll),
+          above the list on phones */}
+      <div className="order-first lg:sticky lg:top-4 lg:order-none lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+        {selected ? (
+          <PersonPanel key={selected.id} person={selected} />
+        ) : (
+          people.length > 0 && (
+            <p className="hidden rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground lg:block">
+              Click a person to see their post and a suggested message.
+            </p>
+          )
+        )}
+      </div>
+    </div>
   );
 }

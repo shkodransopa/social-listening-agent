@@ -1,30 +1,29 @@
 import "server-only";
 import Groq from "groq-sdk";
 import { z } from "zod";
+import { MODEL } from "@/lib/ai/groq";
 import { CLASSIFY_PROMPT } from "@/lib/prompts";
 import type { Post } from "@/lib/sources/bluesky";
-
-// The model on Groq. It can follow a strict JSON schema.
-const MODEL = "openai/gpt-oss-120b";
 
 // Groq's free tier allows about 8,000 tokens per minute. 30 posts used about
 // 2,800 tokens, so 40 posts (about 3,700) still leave room for 2 searches a minute.
 export const MAX_POSTS_FOR_AI = 40;
 
+// The 4 life events (the same ids as in lib/life-events.ts)
+export const LIFE_EVENT_IDS = [
+  "new_baby",
+  "new_home",
+  "loss_of_parent",
+  "new_business",
+] as const;
+
 // The answer we want from the AI: one result per post.
 // This one schema tells the AI what to return AND checks what it returned.
-// The lifeEvent ids are the same as in lib/life-events.ts.
 const ClassifyAnswer = z.object({
   results: z.array(
     z.object({
       id: z.number().int(),
-      lifeEvent: z.enum([
-        "new_baby",
-        "new_home",
-        "loss_of_parent",
-        "new_business",
-        "none",
-      ]),
+      lifeEvent: z.enum([...LIFE_EVENT_IDS, "none"]),
       match: z.enum(["strong", "good"]),
       reason: z.string(),
     }),
@@ -37,8 +36,8 @@ const ANSWER_JSON_SCHEMA = z.toJSONSchema(ClassifyAnswer);
 // What the AI says about one post
 export type AiResult = Omit<z.infer<typeof ClassifyAnswer>["results"][number], "id">;
 
-// One of the 4 life events (everything except "none")
-export type LifeEventId = Exclude<AiResult["lifeEvent"], "none">;
+// One of the 4 life events
+export type LifeEventId = (typeof LIFE_EVENT_IDS)[number];
 
 // A post together with what the AI said about it (null if the AI could not check it)
 export type Person = Post & { ai: AiResult | null };
@@ -84,9 +83,4 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
       : { lifeEvent: "none", match: "good", reason: "The AI gave no answer for this post." };
     return { ...post, ai };
   });
-}
-
-// True when Groq says we sent too many requests or tokens (HTTP 429)
-export function isAiBusy(error: unknown): boolean {
-  return error instanceof Groq.RateLimitError;
 }

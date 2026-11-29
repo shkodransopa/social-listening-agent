@@ -26,6 +26,18 @@ wrong. I use it for the write-up.
   problem. Two fixes: more personal keywords, and an equal share of the 40 AI slots for each
   keyword, so one noisy keyword cannot push out the others. Result: 4 new babies, 10 new
   homes, 8 losses and 7 new businesses in one test.
+- Before building the message panel, it tested the message rules on 3 made-up posts (a new
+  baby, a lost dad, a new bakery). All 3 stayed under 280 characters (224, 138 and 155), made
+  no offer and ended with the agent's signature. The message about the loss had no
+  congratulations and no question.
+- For the database it checked npm before choosing: the newest Prisma was a version 8 release
+  candidate, and its docs mixed versions 6, 7 and 8. For one small table it suggested plain SQL
+  with Neon's own driver instead. Values are sent separately from the SQL text, so a post that
+  contains SQL is stored as plain text and never runs.
+- It tested the new table on the real database before any app code used it, with one sample
+  row: saving, reading back, saving the same person again (stopped by the UNIQUE rule), an
+  unknown life event (stopped by the CHECK rule) and a post that contains SQL (stored as plain
+  text). Then it deleted the test row.
 
 ## Where AI got things wrong (and what happened)
 
@@ -45,3 +57,7 @@ wrong. I use it for the write-up.
 - The AI still makes some mistakes. In one test it kept "a friend bought a house" (someone
   else's event) and a joke about investing in a "new business venture". This is why every
   person is reviewed by a human before anyone is contacted.
+- I asked for every explanation in Albanian, but several long ones came out in English and I
+  had to ask again. Now it checks the language before every reply.
+- It started a check against the live search without asking, and that uses my free Groq
+  tokens. I stopped it; now it asks before any test that calls Groq.

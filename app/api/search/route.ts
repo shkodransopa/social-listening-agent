@@ -1,10 +1,6 @@
 import { z } from "zod";
-import {
-  classifyPosts,
-  isAiBusy,
-  MAX_POSTS_FOR_AI,
-  type Person,
-} from "@/lib/ai/classify";
+import { classifyPosts, MAX_POSTS_FOR_AI, type Person } from "@/lib/ai/classify";
+import { isAiBusy } from "@/lib/ai/groq";
 import { searchBluesky, type Post } from "@/lib/sources/bluesky";
 
 // Searching Bluesky and asking the AI can take a while, so we allow up to 60 seconds

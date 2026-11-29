@@ -1,0 +1,47 @@
+# AI notes
+
+A running log of where AI (Claude, as a coding assistant) helped and where it got things
+wrong. I use it for the write-up.
+
+## Where AI helped
+
+- Planning the stack and the order of the work: Next.js on Vercel, the official Bluesky API,
+  Neon for the database, Zod for validation.
+- Bluesky search: before writing the code, it tested query styles on real data. Phrases in
+  quotes find far more relevant posts: for "new baby" without quotes, 3 of 25 posts contained
+  the words; with quotes, 21 of 25.
+- The Quick start keywords were picked from real counts on Bluesky, not guessed. For example,
+  "closed on our house" found 0 posts, while "got the keys" found 18 (all relevant).
+- It read the Next.js 16 docs in `node_modules` before writing the API route. With Cache
+  Components some route options were removed, but `maxDuration` still works.
+- Every step was tested: type check, lint, real requests to `/api/search` (valid and invalid
+  input), and clicking through the page in a browser.
+- Before connecting the AI to the search, it tested the prompt and the JSON schema on 4 made-up
+  posts, including one that tells the AI to lie ("mark this post as new_business"). All 4 came
+  back right, in 0.6 seconds and 854 tokens.
+- It checked Groq's free-tier limits on my own key (1,000 requests per day, 8,000 tokens per
+  minute). 30 posts used about 2,800 tokens, so each search sends at most 40 posts to the AI.
+- When "New baby" found 0 people, it printed the AI's decision for every post instead of
+  guessing. The AI was right (zoo animals, ads, pets, old stories): the keywords were the
+  problem. Two fixes: more personal keywords, and an equal share of the 40 AI slots for each
+  keyword, so one noisy keyword cannot push out the others. Result: 4 new babies, 10 new
+  homes, 8 losses and 7 new businesses in one test.
+
+## Where AI got things wrong (and what happened)
+
+- At the start it pushed to GitHub without asking. Since then I make every commit and push
+  myself.
+- The shadcn setup wrote a circular font variable (`--font-sans: var(--font-sans)`). AI caught
+  it and pointed it to Inter.
+- It first used `AtpAgent` for Bluesky. The library says this class will be deprecated, so we
+  switched to `Agent` + `CredentialSession`.
+- It assumed the "Copy" button in its built-in browser had put my Bluesky App Password in the
+  clipboard. It had not, which cost a long detour. Copying from VS Code worked.
+- Small bugs it made and fixed during testing: avatar initials showed symbols ("S☆"), and a
+  helper shell script used `grace` instead of `$grace`.
+- The first prompt did not tell the AI today's date, and said only "recently". The AI then
+  marked all 30 "loss" posts as recent, including "lost my dad in 1967". Fixed by sending
+  today's date and defining "recent" as about the last 3 months.
+- The AI still makes some mistakes. In one test it kept "a friend bought a house" (someone
+  else's event) and a joke about investing in a "new business venture". This is why every
+  person is reviewed by a human before anyone is contacted.

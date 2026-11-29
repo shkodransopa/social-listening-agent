@@ -1,17 +1,17 @@
 // The 4 life events the app looks for.
 // The ids match the lifeEvent column of the Lead table (step 7).
-// The keywords were tested on Bluesky: most posts they find
-// really contain the words.
+// The keywords were tested on Bluesky and checked with the AI: we keep the
+// phrases people use about their own life, not the ones used in ads or news.
 export const LIFE_EVENTS = [
   {
     id: "new_baby",
     label: "New baby",
-    keywords: ["new baby", "first baby", "#newborn", "brought her home"],
+    keywords: ["born this morning", "gave birth", "newborn daughter", "newborn son"],
   },
   {
     id: "new_home",
     label: "Buying a house",
-    keywords: ["bought a house", "first house", "got the keys", "#newhome"],
+    keywords: ["we bought a house", "got the keys", "bought a house", "keys to our"],
   },
   {
     id: "loss_of_parent",
@@ -22,10 +22,10 @@ export const LIFE_EVENTS = [
     id: "new_business",
     label: "Starting a business",
     keywords: [
+      "my small business",
+      "started my own business",
+      "opened my shop",
       "my new business",
-      "officially open",
-      "grand opening",
-      "small business owner",
     ],
   },
 ];

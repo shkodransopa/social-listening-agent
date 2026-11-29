@@ -47,9 +47,11 @@ function toPost(view: AppBskyFeedDefs.PostView, keyword: string): Post {
 
 // Searches Bluesky for each keyword (English posts from the last `days` days),
 // joins the results, removes posts found twice and puts the newest first.
+// `perKeyword` is how many posts we take for each keyword (Bluesky allows up to 100).
 export async function searchBluesky(
   keywords: string[],
   days = 7,
+  perKeyword = 25,
 ): Promise<Post[]> {
   const agent = await loginToBluesky();
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -64,7 +66,7 @@ export async function searchBluesky(
         sort: "latest",
         since,
         lang: "en",
-        limit: 25,
+        limit: perKeyword,
       });
       return response.data.posts.map((view) => toPost(view, keyword));
     }),

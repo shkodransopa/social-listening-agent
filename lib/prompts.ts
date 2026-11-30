@@ -15,9 +15,11 @@ lifeEvent:
 - "loss_of_parent": the author's mother or father died recently.
 - "new_business": the author recently started or opened their own business.
 - "none": everything else. This includes:
+  - events that happened to someone else: a friend, a sibling or another relative who is not the author's parent, a coworker, a client or a celebrity. Fundraisers and requests for help for another person's baby, home or loss are "none" too, even when the post is warm;
+  - roleplay and fiction: in-character posts, fan fiction, and stories about invented characters or worlds. Roleplay posts often start with "//" or mention "OOC", "RP", "my OC" or a "muse";
   - events from longer ago: the post names a date or year more than about 3 months before today, says "years ago", or is a memory, an anniversary or a holiday thought about someone who died long ago;
-  - ads, news, jokes, fiction, quotes, and brands or businesses promoting themselves;
-  - events that happened to someone else (a friend, a relative who is not a parent, a celebrity).
+  - ads, news, quotes, jokes that are not about the author's own life, and brands or businesses promoting themselves.
+Check the author first: if the event did not happen to the author (or, for a baby, to the author and their partner), choose "none".
 When you are not sure, choose "none".
 
 match: "strong" if the post says it clearly, "good" if it is likely but less clear. Use "good" when lifeEvent is "none".

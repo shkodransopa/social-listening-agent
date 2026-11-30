@@ -38,6 +38,11 @@ wrong. I use it for the write-up.
   row: saving, reading back, saving the same person again (stopped by the UNIQUE rule), an
   unknown life event (stopped by the CHECK rule) and a post that contains SQL (stored as plain
   text). Then it deleted the test row.
+- Before changing the classify prompt, it wrote a small test: 12 made-up posts with known
+  answers (roleplay, a friend's baby, a coworker's house, an ad, and real events). The old
+  prompt got 11 of 12 (it kept a roleplay post). The new one got 12 of 12 and, in a second
+  run, 11 of 12: it dropped a parent joking about their newborn. Stricter is the right side
+  to err on, because a wrong message to a stranger costs more than one missed person.
 - It tested the Approve & copy and Skip buttons in the browser without using Groq: the search
   and the message were faked inside the page, while saving went to the real database. The
   test also found an older bug: on a phone the page was wider than the screen, because a long

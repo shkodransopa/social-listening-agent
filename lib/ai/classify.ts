@@ -28,7 +28,6 @@ const ClassifyAnswer = z.object({
       id: z.number().int(),
       lifeEvent: z.enum([...LIFE_EVENT_IDS, "none"]),
       sensitive: z.boolean(), // a death, a serious illness or grief: kind words only
-      match: z.enum(["strong", "good"]),
       reason: z.string(),
     }),
   ),
@@ -37,10 +36,8 @@ const ClassifyAnswer = z.object({
 // The same schema in JSON Schema format, which is what Groq understands
 const ANSWER_JSON_SCHEMA = z.toJSONSchema(ClassifyAnswer);
 
-// What the AI says about one post
 export type AiResult = Omit<z.infer<typeof ClassifyAnswer>["results"][number], "id">;
 
-// One of the life events above
 export type LifeEventId = (typeof LIFE_EVENT_IDS)[number];
 
 // A post together with what the AI said about it (null if the AI could not check it)
@@ -57,7 +54,6 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
   const today = new Date().toISOString().slice(0, 10); // e.g. "2026-11-29"
 
   const groq = new Groq(); // reads GROQ_API_KEY from the environment
-  // Groq now and then fails to make valid JSON; then retryOnJsonFailure asks once more
   const completion = await retryOnJsonFailure(() =>
     groq.chat.completions.create({
       model: MODEL,
@@ -90,15 +86,9 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
           lifeEvent: result.lifeEvent,
           // A parent's death is always sensitive, even if the AI forgets to say so
           sensitive: result.sensitive || result.lifeEvent === "loss_of_parent",
-          match: result.match,
           reason: result.reason,
         }
-      : {
-          lifeEvent: "none",
-          sensitive: false,
-          match: "good",
-          reason: "The AI gave no answer for this post.",
-        };
+      : { lifeEvent: "none", sensitive: false, reason: "The AI gave no answer for this post." };
     return { ...post, ai };
   });
 }

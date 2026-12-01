@@ -15,7 +15,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Moments · Amanet",
+  title: "Moments",
   description: "Social listening for life events",
 };
 

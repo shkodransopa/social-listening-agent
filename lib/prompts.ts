@@ -25,8 +25,6 @@ When you are not sure, choose "none".
 
 sensitive: true if the post is about a death, a serious illness or grief; otherwise false. Use false when lifeEvent is "none".
 
-match: "strong" if the post says it clearly, "good" if it is likely but less clear. Use "good" when lifeEvent is "none".
-
 reason: one short sentence (at most 15 words) that a human reviewer can check quickly.
 
 Return exactly one result for every post id.`;
@@ -39,7 +37,7 @@ You get the life event ("other" means another big moment: the post says which), 
 Rules:
 - Short and warm: 2 or 3 sentences, under 280 characters in total, including the signature.
 - Personal: mention one specific detail from the post. Use their first name if the name looks like a real first name; otherwise use no name.
-- Honest: end with the signature on its own line, starting with "— ", so they know who is writing and from which company.
+- Honest: end with the signature on its own line, starting with "— ", so they know who is writing.
 - No offer: never mention insurance, money, products, calls or meetings, and do not ask for anything.
 - When sensitive is true (a death, a serious illness or grief): only kind words of sympathy or support. No congratulations, no advice, no questions.
 - Plain American English. No emoji and no hashtags.

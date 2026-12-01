@@ -35,25 +35,20 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// What the panel sends when the agent approves or skips a person
-const SaveRequest = z
-  .object({
-    platform: z.literal("bluesky"),
-    authorHandle: z.string().min(1).max(300),
-    authorName: z.string().max(300).nullable(),
-    // Only links to posts on bsky.app, so the Leads page never shows a strange link
-    postUrl: z.url({ protocol: /^https$/, hostname: /^bsky\.app$/ }),
-    postText: z.string().min(1).max(3000),
-    postedAt: z.iso.datetime({ offset: true }),
-    lifeEvent: z.enum(LIFE_EVENT_IDS),
-    sensitive: z.boolean(),
-    message: z.string().trim().max(1000).nullable(),
-    status: z.enum(["approved", "skipped"]),
-  })
-  // An approved person needs the message the agent approved
-  .refine((lead) => lead.status === "skipped" || Boolean(lead.message), {
-    message: "An approved lead needs a message.",
-  });
+// What the panel sends when the agent approves a person
+const SaveRequest = z.object({
+  platform: z.literal("bluesky"),
+  authorHandle: z.string().min(1).max(300),
+  authorName: z.string().max(300).nullable(),
+  // Only links to posts on bsky.app, so the Leads page never shows a strange link
+  postUrl: z.url({ protocol: /^https$/, hostname: /^bsky\.app$/ }),
+  postText: z.string().min(1).max(3000),
+  postedAt: z.iso.datetime({ offset: true }),
+  lifeEvent: z.enum(LIFE_EVENT_IDS),
+  // A page opened before this field existed does not send it, so it is optional
+  sensitive: z.boolean().default(false),
+  message: z.string().trim().min(1).max(1000),
+});
 
 // POST /api/leads -> saves a person (201), or says this person is already saved (409)
 export async function POST(request: Request) {

@@ -18,6 +18,18 @@ export function eventLabel(id: LifeEventId): string {
   return LIFE_EVENTS.find((event) => event.id === id)?.label ?? id;
 }
 
+// Puts "— <signature>" on the last line of a message. It replaces the old signature line
+// (a last line that starts with a dash), or adds one if the agent deleted it.
+// An empty message stays empty.
+export function withSignature(message: string, signature: string): string {
+  if (message.trim() === "") return message;
+  const lines = message.trimEnd().split("\n");
+  const last = lines.length - 1;
+  if (/^\s*[—–-]/.test(lines[last])) lines[last] = `— ${signature}`;
+  else lines.push(`— ${signature}`);
+  return lines.join("\n");
+}
+
 // Turns a date like "2026-11-28T23:23:44.551Z" into "3 h ago"
 export function timeAgo(isoDate: string): string {
   const minutes = Math.round((Date.now() - new Date(isoDate).getTime()) / 60000);

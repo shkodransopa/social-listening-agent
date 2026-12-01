@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bookmark, Search, ShieldCheck } from "lucide-react";
+import { Bookmark, Search } from "lucide-react";
 import { NavLink } from "@/components/nav-link";
 
 // The two pages of the app
@@ -8,13 +8,13 @@ const PAGES = [
   { href: "/leads", label: "Leads", icon: Bookmark },
 ];
 
-// The app's name at the top of the navigation, with the company under it
+// The app's name at the top of the navigation, with what it does under it
 function Brand() {
   return (
     <Link href="/" className="block leading-tight">
       <span className="font-heading text-xl font-bold text-white">Moments</span>
       <span className="mt-0.5 block text-[11px] font-semibold tracking-[0.18em] text-sidebar-foreground">
-        BY AMANET
+        SOCIAL LISTENING
       </span>
     </Link>
   );
@@ -40,13 +40,6 @@ export function SiteSidebar() {
           </NavLink>
         ))}
       </nav>
-
-      {/* The idea behind the tool, always in view */}
-      <div className="mt-auto rounded-lg border border-sidebar-border p-3 text-xs">
-        <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-        <p className="mt-2 font-medium text-white">Conversations, not campaigns.</p>
-        <p className="mt-1 text-sidebar-foreground">Every message starts with you.</p>
-      </div>
     </aside>
   );
 }

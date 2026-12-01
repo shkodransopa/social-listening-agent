@@ -6,7 +6,7 @@ Social listening for life events. A take-home project for Amanet, a US life insu
 **Demo video:** (added with the submission)
 
 People share big life moments online: a new baby, a first home, the loss of a parent, a new
-business. These are the moments when life insurance matters. Moments finds these posts and
+business, a wedding or retirement. These are the moments when life insurance matters. Moments finds these posts and
 helps an agent start a genuine conversation, with a person in control of every message.
 
 ## What it does
@@ -14,17 +14,19 @@ helps an agent start a genuine conversation, with a person in control of every m
 1. **Search.** The agent types keywords or hashtags, or picks a Quick start event
    (New baby, Buying a house, Losing a parent, Starting a business).
 2. **Find.** The app searches public posts on Bluesky through its official API.
-3. **Filter.** An AI reads the posts and keeps only real, recent life events of the author:
-   no ads, news, jokes, roleplay, old memories or other people's news. Each kept post gets a
-   tag and a short reason the agent can check.
+3. **Filter.** An AI reads the posts and keeps only real, recent life moments of the author:
+   the four from the brief, or another big one such as a wedding, retirement, a new job or a
+   serious illness ("Other life moment"). No ads, news, jokes, roleplay, old memories or other
+   people's news. Each kept post gets a tag and a short reason the agent can check.
 4. **Suggest.** For the person the agent opens, the AI writes a short first message: warm,
-   personal, signed with the agent's name and company, and with **no offer**. For a loss it
-   writes condolences only.
-5. **Review.** The agent edits the message, then clicks **Approve & copy** (the message is
-   copied and the original post opens, so the agent sends it from their own account) or
-   **Skip**.
-6. **Leads.** Every decision is saved. The Leads page shows who was approved, contacted or
-   skipped, and the same person is never saved twice.
+   personal, signed with the agent's name ("Alex at Moments"), and with **no offer**. For a
+   death, a serious illness or grief it writes kind words only. The signature follows the
+   agent's name as they type it.
+5. **Review.** The agent edits the message, asks for another version (**Regenerate**), or
+   clicks **Approve & copy**: the reply is saved to Leads and copied. The agent then opens
+   the post and sends the reply from their own account.
+6. **Leads.** The Leads page shows who was approved and who was contacted (or skipped, if
+   the agent changes their mind), and the same person is never saved twice.
 
 **Nothing is sent automatically. A person reviews every message.**
 
@@ -34,11 +36,11 @@ helps an agent start a genuine conversation, with a person in control of every m
 flowchart LR
   A["Agent: keywords"] --> B["POST /api/search"]
   B --> C["Bluesky search API"]
-  B --> D["Groq: real life event?"]
+  B --> D["Groq: real life moment?"]
   D --> E["Results list"]
   E --> F["Person panel"]
   F --> G["POST /api/draft: Groq writes a message"]
-  F -->|"Approve & copy or Skip"| H["/api/leads"]
+  F -->|"Approve & copy"| H["/api/leads"]
   H --> I[("Neon Postgres")]
   I --> J["Leads page"]
   F -.->|"the agent sends it by hand"| K["Bluesky"]
@@ -68,7 +70,8 @@ flowchart LR
 - Public posts only, through an official API.
 - Nothing is sent by the app. The agent copies the message and sends it from their own
   account.
-- The first message makes no offer. A loss is marked **Sensitive** and gets condolences only.
+- The first message makes no offer. A death, a serious illness or grief is marked
+  **Sensitive** and gets kind words only.
 - Only people the agent saves are stored, and any lead can be deleted.
 - Every SQL value is sent as a parameter (no SQL injection), and links in Leads must point to
   `bsky.app`.
@@ -129,7 +132,7 @@ npm run dev        # http://localhost:3000
 | POST | `/api/search` | `{ keywords, days }` → Bluesky search + AI filter → `{ people, filteredOut, aiError? }` |
 | POST | `/api/draft` | `{ lifeEvent, name, postText, signature }` → `{ message }` |
 | GET | `/api/leads` | All saved leads; `?status=approved`, or `?platform=bluesky&handle=…` for one person |
-| POST | `/api/leads` | Saves an approved or skipped person: `201`, or `409` if already saved |
+| POST | `/api/leads` | Saves an approved person: `201`, or `409` if already saved |
 | PATCH | `/api/leads/[id]` | `{ status }` → changes the status (`contacted` records the time) |
 | DELETE | `/api/leads/[id]` | Deletes a lead |
 
@@ -146,7 +149,7 @@ lib/
   ai/                   Groq calls: classify.ts, draft.ts, groq.ts
   prompts.ts            All AI prompts in one place
   leads.ts              SQL for the Leads
-  life-events.ts        The 4 life events and their keywords
+  life-events.ts        The 4 Quick start events and their keywords
 db/schema.sql           The leads table
 ```
 

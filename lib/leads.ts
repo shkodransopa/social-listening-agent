@@ -20,7 +20,7 @@ export type Lead = {
   createdAt: string;
 };
 
-// What the panel sends when the agent approves or skips a person
+// What the panel sends when the agent approves a person
 export type NewLead = {
   platform: string;
   authorHandle: string;
@@ -30,8 +30,7 @@ export type NewLead = {
   postedAt: string;
   lifeEvent: LifeEventId;
   sensitive: boolean;
-  message: string | null;
-  status: "approved" | "skipped";
+  message: string;
 };
 
 // One row as it comes from the database: snake_case names, dates as Date objects.
@@ -93,7 +92,7 @@ export async function saveLead(lead: NewLead): Promise<{ lead: Lead; created: bo
                        posted_at, life_event, sensitive, message, status)
     VALUES (${lead.platform}, ${lead.authorHandle}, ${lead.authorName}, ${lead.postUrl},
             ${lead.postText}, ${lead.postedAt}, ${lead.lifeEvent}, ${sensitive},
-            ${lead.message}, ${lead.status})
+            ${lead.message}, 'approved')
     ON CONFLICT (platform, author_handle) DO NOTHING
     RETURNING *`) as LeadRow[];
   if (inserted.length > 0) return { lead: toLead(inserted[0]), created: true };

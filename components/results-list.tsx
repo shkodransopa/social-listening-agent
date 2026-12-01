@@ -3,12 +3,8 @@
 import { useState } from "react";
 import { PersonPanel } from "@/components/person-panel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Person } from "@/lib/ai/classify";
 import { EVENT_COLORS, eventLabel, timeAgo } from "@/lib/format";
-
-// How many people we show at first, and how many each "Show more" adds
-const PAGE_SIZE = 20;
 
 type ResultsListProps = {
   people: Person[];
@@ -18,11 +14,9 @@ type ResultsListProps = {
 
 // The people the search found (left) and the panel for the selected person (right).
 export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) {
-  const [visible, setVisible] = useState(PAGE_SIZE);
   // The person whose panel is open (null = none yet)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = people.find((person) => person.id === selectedId) ?? null;
-  const remaining = people.length - visible;
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:items-start">
@@ -32,7 +26,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
             All conversations
             <span className="rounded-full bg-muted px-2 text-sm font-medium">{people.length}</span>
           </h2>
-          <span className="pb-2 text-xs text-muted-foreground">Most recent first</span>
         </div>
 
         {filteredOut > 0 && (
@@ -60,7 +53,7 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
         )}
 
         <ul className="space-y-3">
-          {people.slice(0, visible).map((person) => {
+          {people.map((person) => {
             const name = person.authorName ?? person.authorHandle;
             const ai = person.ai;
             return (
@@ -72,10 +65,9 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
                   onClick={() => setSelectedId(person.id)}
                   className="block w-full cursor-pointer rounded-xl bg-card p-4 text-left text-sm ring-1 ring-foreground/10 transition hover:ring-primary/40 aria-pressed:bg-primary/[0.03] aria-pressed:ring-2 aria-pressed:ring-primary/70"
                 >
-                  {/* Where and when, and what the AI found */}
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
-                      Bluesky · {timeAgo(person.postedAt)}
+                      {timeAgo(person.postedAt)}
                     </span>
                     {ai && ai.lifeEvent !== "none" && (
                       <span className="flex flex-wrap gap-1.5">
@@ -96,7 +88,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
                     {person.postText}
                   </span>
 
-                  {/* Who wrote it, and which keyword found it */}
                   <span className="mt-3 flex items-center justify-between gap-3 text-xs">
                     <span className="min-w-0 truncate text-muted-foreground">
                       @{person.authorHandle}
@@ -110,16 +101,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
             );
           })}
         </ul>
-
-        {remaining > 0 && (
-          <Button
-            variant="outline"
-            className="h-11 w-full"
-            onClick={() => setVisible(visible + PAGE_SIZE)}
-          >
-            Show {Math.min(remaining, PAGE_SIZE)} more
-          </Button>
-        )}
       </section>
 
       {/* The panel: on the right on wide screens (it stays in view while you scroll),

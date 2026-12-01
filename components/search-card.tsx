@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Search, ShieldCheck, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -109,7 +109,7 @@ export function SearchCard({ onSearch, loading }: SearchCardProps) {
         </Button>
       </div>
 
-      {/* Where we search, the time range and how keywords are matched */}
+      {/* Where we search, and how far back */}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-1.5">
           <span className="mr-1 text-muted-foreground">Source</span>
@@ -137,12 +137,6 @@ export function SearchCard({ onSearch, loading }: SearchCardProps) {
             ))}
           </SelectContent>
         </Select>
-
-        <span className="text-muted-foreground">Match any keyword</span>
-        <span className="flex items-center gap-1.5 text-muted-foreground sm:ml-auto">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          Public posts only
-        </span>
       </div>
 
       {/* Quick start: one click fills in the keywords of a life event */}

@@ -8,11 +8,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Person } from "@/lib/ai/classify";
-import { eventLabel, timeAgo } from "@/lib/format";
+import { eventLabel, timeAgo, withSignature } from "@/lib/format";
 import type { Lead } from "@/lib/leads";
 
-// Who the message is from. The agent can change the name; the browser remembers it.
-const COMPANY = "Amanet";
+// Who the message is from: "Alex at Moments". The agent can change the name;
+// the browser remembers it.
+const TEAM = "Moments";
 const DEFAULT_NAME = "Alex";
 const NAME_KEY = "moments-agent-name";
 
@@ -28,6 +29,11 @@ function savedName(): string {
   }
 }
 
+// "Alex" -> "Alex at Moments" (the default name if the field is empty)
+function signatureFor(name: string): string {
+  return `${name.trim() || DEFAULT_NAME} at ${TEAM}`;
+}
+
 type DraftResult = { message: string } | { error: string };
 
 // Asks /api/draft to write a message for one person
@@ -41,7 +47,7 @@ async function requestDraft(person: Person, agentName: string): Promise<DraftRes
         sensitive: person.ai?.sensitive,
         name: person.authorName ?? person.authorHandle,
         postText: person.postText,
-        signature: `${agentName.trim() || DEFAULT_NAME} at ${COMPANY}`,
+        signature: signatureFor(agentName),
       }),
     });
     const data = await response.json();
@@ -70,12 +76,8 @@ async function findSavedLead(person: Person): Promise<Lead | null> {
 
 type SaveResult = { lead: Lead; alreadySaved: boolean } | { error: string };
 
-// Saves the person to Leads (approved with the message, or skipped) through /api/leads
-async function requestSave(
-  person: Person,
-  status: "approved" | "skipped",
-  message: string | null,
-): Promise<SaveResult> {
+// Saves the person to Leads as approved, with the reply, through /api/leads
+async function requestSave(person: Person, message: string): Promise<SaveResult> {
   try {
     const response = await fetch("/api/leads", {
       method: "POST",
@@ -90,7 +92,6 @@ async function requestSave(
         lifeEvent: person.ai?.lifeEvent,
         sensitive: person.ai?.sensitive,
         message,
-        status,
       }),
     });
     const data = await response.json();
@@ -106,10 +107,8 @@ async function requestSave(
 // What happened with this person in Leads
 type Outcome =
   | { kind: "already"; lead: Lead } // saved before: found when the panel opened, or when saving
-  | { kind: "approved"; lead: Lead } // approved just now
-  | { kind: "skipped"; lead: Lead }; // skipped just now
+  | { kind: "approved"; lead: Lead }; // approved just now
 
-// A link to the Leads page, used at the end of each note
 function LeadsLink() {
   return (
     <Link href="/leads" className="font-medium underline underline-offset-2">
@@ -126,16 +125,8 @@ function OutcomeNote({ outcome }: { outcome: Outcome }) {
         role="status"
         className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900"
       >
-        Saved to Leads as approved. The message is copied and the post is open in a new tab:
-        paste it there and send it yourself. <LeadsLink />
-      </p>
-    );
-  }
-  if (outcome.kind === "skipped") {
-    return (
-      <p role="status" className="rounded-lg bg-muted px-3 py-2">
-        Skipped. This person is saved in Leads as skipped, so nobody contacts them by
-        mistake. <LeadsLink />
+        Saved to Leads and copied. Open the post with ↗ above when you are ready to send
+        it. <LeadsLink />
       </p>
     );
   }
@@ -162,8 +153,8 @@ export function PersonPanel({ person }: { person: Person }) {
   // The first message is written as soon as the panel opens
   const [loading, setLoading] = useState(canDraft);
   const [error, setError] = useState<string | null>(null);
-  // Which button is saving right now, and what happened in Leads
-  const [saving, setSaving] = useState<"approved" | "skipped" | null>(null);
+  // True while the approval is being saved, and what happened in Leads
+  const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const panelRef = useRef<HTMLElement>(null);
 
@@ -206,6 +197,8 @@ export function PersonPanel({ person }: { person: Person }) {
 
   function changeName(value: string) {
     setAgentName(value);
+    // The signature in the reply follows the name right away, without asking the AI again
+    setMessage((current) => withSignature(current, signatureFor(value)));
     try {
       localStorage.setItem(NAME_KEY, value);
     } catch {
@@ -213,30 +206,24 @@ export function PersonPanel({ person }: { person: Person }) {
     }
   }
 
-  // Saves the decision in Leads and shows what happened
-  async function save(status: "approved" | "skipped", text: string | null) {
-    setSaving(status);
-    setError(null);
-    const result = await requestSave(person, status, text);
-    if ("error" in result) setError(result.error);
-    else setOutcome({ kind: result.alreadySaved ? "already" : status, lead: result.lead });
-    setSaving(null);
-  }
-
-  function approve() {
+  // Approve: copy the reply, save the person in Leads as approved and show what happened
+  async function approve() {
     const text = message.trim();
-    // Copy and open right inside the click: browsers block both when they come later,
+    // Copy right inside the click: browsers block it when it comes later,
     // for example after waiting for the server
     navigator.clipboard
       .writeText(text)
       .catch(() => setError("Could not copy the message. Select it and copy it yourself."));
-    window.open(person.postUrl, "_blank", "noopener,noreferrer");
-    void save("approved", text);
+    setSaving(true);
+    setError(null);
+    const result = await requestSave(person, text);
+    if ("error" in result) setError(result.error);
+    else setOutcome({ kind: result.alreadySaved ? "already" : "approved", lead: result.lead });
+    setSaving(false);
   }
 
   const length = Array.from(message).length;
-  const canApprove =
-    !loading && saving === null && message.trim() !== "" && length <= MAX_LENGTH;
+  const canApprove = !loading && !saving && message.trim() !== "" && length <= MAX_LENGTH;
 
   return (
     <section
@@ -246,7 +233,6 @@ export function PersonPanel({ person }: { person: Person }) {
     >
       <h2 className="font-heading text-base font-semibold">Conversation details</h2>
 
-      {/* The post, with a link to the original on Bluesky */}
       <div className="rounded-lg border bg-background p-3.5">
         <div className="flex items-start justify-between gap-2">
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -274,26 +260,18 @@ export function PersonPanel({ person }: { person: Person }) {
 
       {ai && ai.lifeEvent !== "none" ? (
         <>
-          {/* What the AI found, in one line the agent can check */}
           <p className="rounded-lg bg-muted px-3 py-2">
             <span className="mr-2 text-xs font-semibold text-muted-foreground">Context</span>
             {eventLabel(ai.lifeEvent)} · {ai.reason}
           </p>
 
-          {/* The message the agent reviews and edits (hidden once a skipped person is saved) */}
+          {/* Hidden for a saved lead that has no reply */}
           {(!outcome || outcome.lead.message) && (
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="message" className="flex items-center gap-1.5 font-semibold">
-                  <Sparkles className="size-4 text-primary" aria-hidden="true" />
-                  {outcome ? "Saved reply" : "Suggested reply"}
-                </label>
-                {!outcome && (
-                  <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
-                    Needs your review
-                  </Badge>
-                )}
-              </div>
+              <label htmlFor="message" className="flex items-center gap-1.5 font-semibold">
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                {outcome ? "Saved reply" : "Suggested reply"}
+              </label>
               <Textarea
                 id="message"
                 className="mt-2 min-h-32"
@@ -302,17 +280,13 @@ export function PersonPanel({ person }: { person: Person }) {
                 disabled={loading || outcome !== null}
                 onChange={(e) => setMessage(e.target.value)}
               />
+              {/* A warning for sad news, and the length (Bluesky allows 300 characters) */}
               <div className="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <span>
-                  {ai.sensitive
-                    ? "Tone: gentle · Sympathy only"
-                    : "Tone: warm · No offer in the first message"}
+                <span className="font-medium text-amber-800">
+                  {ai.sensitive && "Sensitive · sympathy only"}
                 </span>
-                <span>
-                  AI-generated draft ·{" "}
-                  <span className={length > MAX_LENGTH ? "font-medium text-destructive" : ""}>
-                    {length} / {MAX_LENGTH}
-                  </span>
+                <span className={length > MAX_LENGTH ? "font-medium text-destructive" : ""}>
+                  {length} / {MAX_LENGTH}
                 </span>
               </div>
             </div>
@@ -331,53 +305,45 @@ export function PersonPanel({ person }: { person: Person }) {
             <OutcomeNote outcome={outcome} />
           ) : (
             <>
-              {/* Who signs the reply */}
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label htmlFor="agent-name" className="text-muted-foreground">
-                    Signing as
-                  </label>
-                  <Input
-                    id="agent-name"
-                    className="h-8 w-32"
-                    value={agentName}
-                    onChange={(e) => changeName(e.target.value)}
-                  />
-                  <span className="text-muted-foreground">at {COMPANY}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  After you change your name, click Regenerate.
-                </p>
+              {/* Who signs the reply: the last line of the reply follows this name */}
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="agent-name" className="text-muted-foreground">
+                  Signing as
+                </label>
+                {/* Locked while the AI writes, so the new reply gets the name in the field */}
+                <Input
+                  id="agent-name"
+                  className="h-8 w-32"
+                  value={agentName}
+                  disabled={loading}
+                  onChange={(e) => changeName(e.target.value)}
+                />
+                <span className="text-muted-foreground">at {TEAM}</span>
               </div>
 
-              {/* The agent decides: write again, skip, or approve */}
               <div className="flex flex-wrap gap-2 border-t pt-4">
                 <Button
                   variant="outline"
                   className="h-10"
                   onClick={regenerate}
-                  disabled={loading || saving !== null}
+                  disabled={loading || saving}
                 >
                   <RefreshCw />
                   {loading ? "Writing…" : "Regenerate"}
                 </Button>
                 <Button
-                  variant="outline"
-                  className="h-10 sm:ml-auto"
-                  onClick={() => save("skipped", null)}
-                  disabled={loading || saving !== null}
+                  className="h-10 max-sm:w-full sm:ml-auto"
+                  onClick={() => void approve()}
+                  disabled={!canApprove}
                 >
-                  {saving === "skipped" ? "Saving…" : "Skip"}
-                </Button>
-                <Button className="h-10 max-sm:w-full" onClick={approve} disabled={!canApprove}>
                   <Copy />
-                  {saving === "approved" ? "Saving…" : "Approve & copy"}
+                  {saving ? "Saving…" : "Approve & copy"}
                 </Button>
               </div>
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-                Review for accuracy and empathy. Approve & copy opens the post: paste the reply
-                there and send it yourself. Nothing is sent automatically.
+                Approve & copy saves the reply to Leads and copies it. You send it yourself on
+                Bluesky.
               </p>
             </>
           )}

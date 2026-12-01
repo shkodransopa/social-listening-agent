@@ -1,8 +1,7 @@
 import "server-only";
 import { Agent, CredentialSession, type AppBskyFeedDefs } from "@atproto/api";
 
-// One post, in the shape our app uses.
-// The field names match the Lead table we will add later.
+// One post, in the shape our app uses
 export type Post = {
   id: string; // Bluesky's unique id for the post (at://...)
   postUrl: string; // link that opens the post on bsky.app
@@ -78,7 +77,6 @@ export async function searchBluesky(
     if (!unique.has(post.id)) unique.set(post.id, post);
   }
 
-  // Newest first
   return [...unique.values()].sort((a, b) =>
     b.postedAt.localeCompare(a.postedAt),
   );

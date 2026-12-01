@@ -1,5 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { eventLabel, initials, timeAgo } from "@/lib/format";
+import { eventLabel, initials, timeAgo, withSignature } from "@/lib/format";
+
+describe("withSignature", () => {
+  it("replaces the old signature line", () => {
+    expect(withSignature("Congrats on the baby!\n— Alex at Moments", "Sam at Moments")).toBe(
+      "Congrats on the baby!\n— Sam at Moments",
+    );
+  });
+
+  it("adds the signature if the agent deleted it", () => {
+    expect(withSignature("Congrats on the baby!", "Sam at Moments")).toBe(
+      "Congrats on the baby!\n— Sam at Moments",
+    );
+  });
+
+  it("leaves an empty message empty", () => {
+    expect(withSignature("", "Sam at Moments")).toBe("");
+  });
+});
 
 describe("timeAgo", () => {
   // A fixed "now", so the results never depend on when the test runs

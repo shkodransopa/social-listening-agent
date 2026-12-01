@@ -88,7 +88,7 @@ function EventTags({ lead }: { lead: Lead }) {
   );
 }
 
-// The Leads page: everyone the agent approved or skipped, and what happened next.
+// The Leads page: everyone the agent approved, and what happened next.
 export function LeadsPage() {
   const [leads, setLeads] = useState<Lead[] | null>(null); // null while loading
   const [error, setError] = useState<string | null>(null);
@@ -203,8 +203,7 @@ export function LeadsPage() {
       <div>
         <h1 className="font-heading text-2xl font-semibold sm:text-3xl">Leads</h1>
         <p className="mt-1.5 text-muted-foreground">
-          Everyone you approved or skipped. Only saved leads are stored, and you can delete
-          any of them.
+          Everyone you approved. You can delete any of them.
         </p>
       </div>
 
@@ -245,9 +244,9 @@ export function LeadsPage() {
 
       {leads?.length === 0 && (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No saved leads yet. Approve or skip a person on the{" "}
+          No saved leads yet. Approve a person on the{" "}
           <Link href="/" className="font-medium text-primary hover:underline">
-            Search
+            Discover
           </Link>{" "}
           page, and they show up here.
         </p>
@@ -267,9 +266,6 @@ export function LeadsPage() {
                 </th>
                 <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
                   Life event
-                </th>
-                <th scope="col" className="hidden px-4 py-2.5 font-medium xl:table-cell">
-                  Source
                 </th>
                 <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
                   Saved
@@ -314,9 +310,6 @@ export function LeadsPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <EventTags lead={lead} />
                       </div>
-                    </td>
-                    <td className="hidden px-4 py-3 xl:table-cell">
-                      {lead.platform === "bluesky" ? "Bluesky" : lead.platform}
                     </td>
                     <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
                       {timeAgo(lead.createdAt)}

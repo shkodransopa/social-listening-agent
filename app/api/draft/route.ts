@@ -8,10 +8,11 @@ export const maxDuration = 30;
 
 // What the page must send, for example:
 // { "lifeEvent": "new_baby", "sensitive": false, "name": "Jordan Lee", "postText": "...",
-//   "signature": "Alex at Amanet" }
+//   "signature": "Alex at Moments" }
 const DraftRequest = z.object({
   lifeEvent: z.enum(LIFE_EVENT_IDS),
-  sensitive: z.boolean(),
+  // A page opened before this field existed does not send it, so it is optional
+  sensitive: z.boolean().default(false),
   name: z.string().trim().min(1).max(100),
   postText: z.string().trim().min(1).max(3000),
   signature: z.string().trim().min(1).max(80),

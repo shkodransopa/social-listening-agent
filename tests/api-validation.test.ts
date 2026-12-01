@@ -26,8 +26,7 @@ const person = {
   postedAt: "2026-11-30T10:00:00.000Z",
   lifeEvent: "new_baby",
   sensitive: false,
-  message: "Congratulations!\n— Alex at Amanet",
-  status: "approved",
+  message: "Congratulations!\n— Alex at Moments",
 };
 
 describe("POST /api/search", () => {
@@ -50,13 +49,13 @@ describe("POST /api/draft", () => {
   });
 
   it("refuses 'none', which is not a life event", async () => {
-    const body = { lifeEvent: "none", sensitive: false, name: "Sam", postText: "Hello", signature: "Alex at Amanet" };
+    const body = { lifeEvent: "none", sensitive: false, name: "Sam", postText: "Hello", signature: "Alex at Moments" };
     const response = await draft(jsonRequest("/api/draft", body));
     expect(response.status).toBe(400);
   });
 
-  it("refuses a request that does not say if the post is sensitive", async () => {
-    const body = { lifeEvent: "other", name: "Sam", postText: "My husband died", signature: "Alex at Amanet" };
+  it("refuses a 'sensitive' that is not true or false", async () => {
+    const body = { lifeEvent: "other", sensitive: "yes", name: "Sam", postText: "My husband died", signature: "Alex at Moments" };
     const response = await draft(jsonRequest("/api/draft", body));
     expect(response.status).toBe(400);
   });
@@ -65,10 +64,9 @@ describe("POST /api/draft", () => {
 describe("POST /api/leads", () => {
   it.each([
     ["a link that is not a Bluesky post", { ...person, postUrl: "javascript:alert(1)" }],
-    ["an approved person without a message", { ...person, message: "   " }],
-    ["a status that cannot be saved directly", { ...person, status: "contacted" }],
+    ["a person without a message", { ...person, message: "   " }],
     ["an unknown life event", { ...person, lifeEvent: "new_car" }],
-    ["no sensitive flag", { ...person, sensitive: undefined }],
+    ["a sensitive flag that is not true or false", { ...person, sensitive: "yes" }],
   ])("refuses %s", async (_name, body) => {
     const response = await saveLead(jsonRequest("/api/leads", body));
     expect(response.status).toBe(400);

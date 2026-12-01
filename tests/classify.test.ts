@@ -42,8 +42,8 @@ describe("classifyPosts", () => {
   it("puts the AI's answer on each post, in the order of the posts", async () => {
     create.mockResolvedValue(
       answer([
-        { id: 2, lifeEvent: "none", sensitive: false, match: "good", reason: "An ad for cribs" },
-        { id: 1, lifeEvent: "new_baby", sensitive: false, match: "strong", reason: "Their daughter was born" },
+        { id: 2, lifeEvent: "none", sensitive: false, reason: "An ad for cribs" },
+        { id: 1, lifeEvent: "new_baby", sensitive: false, reason: "Their daughter was born" },
       ]),
     );
     const people = await classifyPosts([post("a", "Our daughter was born!"), post("b", "Buy our cribs")]);
@@ -51,7 +51,6 @@ describe("classifyPosts", () => {
     expect(people[0].ai).toEqual({
       lifeEvent: "new_baby",
       sensitive: false,
-      match: "strong",
       reason: "Their daughter was born",
     });
     expect(people[1].ai?.lifeEvent).toBe("none");
@@ -60,9 +59,9 @@ describe("classifyPosts", () => {
   it("keeps other life moments, and a parent's death is always sensitive", async () => {
     create.mockResolvedValue(
       answer([
-        { id: 1, lifeEvent: "other", sensitive: false, match: "strong", reason: "They got married" },
+        { id: 1, lifeEvent: "other", sensitive: false, reason: "They got married" },
         // The AI forgot "sensitive" here: the code still marks it
-        { id: 2, lifeEvent: "loss_of_parent", sensitive: false, match: "strong", reason: "Their mom died" },
+        { id: 2, lifeEvent: "loss_of_parent", sensitive: false, reason: "Their mom died" },
       ]),
     );
     const people = await classifyPosts([post("a", "We got married!"), post("b", "My mom passed away")]);
@@ -73,7 +72,7 @@ describe("classifyPosts", () => {
 
   it("treats a post the AI skipped as none", async () => {
     create.mockResolvedValue(
-      answer([{ id: 1, lifeEvent: "new_home", sensitive: false, match: "good", reason: "Bought a house" }]),
+      answer([{ id: 1, lifeEvent: "new_home", sensitive: false, reason: "Bought a house" }]),
     );
     const people = await classifyPosts([post("a", "We bought a house"), post("b", "Hello")]);
     expect(people[1].ai?.lifeEvent).toBe("none");
@@ -95,7 +94,7 @@ describe("classifyPosts", () => {
   });
 
   it("fails when the AI's answer does not match the schema", async () => {
-    create.mockResolvedValue(answer([{ id: 1, lifeEvent: "new_car", match: "strong", reason: "?" }]));
+    create.mockResolvedValue(answer([{ id: 1, lifeEvent: "new_car", reason: "?" }]));
     await expect(classifyPosts([post("a", "Look at my new car")])).rejects.toThrow();
   });
 });

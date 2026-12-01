@@ -1,17 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Search, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Check, Search, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -21,13 +12,6 @@ import {
 } from "@/components/ui/select";
 import { LIFE_EVENTS } from "@/lib/life-events";
 
-// Where we can search. Only Bluesky is available for now.
-const SOURCES = [
-  { value: "bluesky", label: "Bluesky" },
-  { value: "x", label: "X (needs API access)", disabled: true },
-  { value: "reddit", label: "Reddit (needs approval)", disabled: true },
-];
-
 // How far back we search. The value is the number of days.
 const TIME_RANGES = [
   { value: "7", label: "Last 7 days" },
@@ -36,7 +20,7 @@ const TIME_RANGES = [
 ];
 
 type SearchCardProps = {
-  // Called when the user clicks Search
+  // Called when the user clicks Find conversations
   onSearch: (keywords: string[], days: number) => void;
   // True while a search is running
   loading: boolean;
@@ -47,8 +31,7 @@ export function SearchCard({ onSearch, loading }: SearchCardProps) {
   const [keywords, setKeywords] = useState<string[]>([]);
   // The text currently typed in the field
   const [draft, setDraft] = useState("");
-  // Where to search and how far back
-  const [source, setSource] = useState("bluesky");
+  // How far back to search
   const [days, setDays] = useState("7");
 
   function addKeyword() {
@@ -84,138 +67,106 @@ export function SearchCard({ onSearch, loading }: SearchCardProps) {
   const canSearch = (keywords.length > 0 || draft.trim() !== "") && !loading;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold">
-          <h1>Find people at a life moment</h1>
-        </CardTitle>
-        <CardDescription>Public posts only, through official APIs.</CardDescription>
-      </CardHeader>
+    <section aria-label="Search" className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5">
+      <label htmlFor="keywords" className="text-sm font-medium">
+        What conversations are you looking for?
+      </label>
 
-      <CardContent>
-        <label htmlFor="keywords" className="text-sm font-medium">
-          Keywords or hashtags
-        </label>
-        <Input
-          id="keywords"
-          placeholder="Type a keyword or #hashtag and press Enter"
-          className="mt-1.5 h-11"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") addKeyword();
+      {/* The keyword box (chips + the field for a new one) and the search button */}
+      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+        <div className="flex min-h-11 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {keywords.map((keyword) => (
+            <span
+              key={keyword}
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-muted pr-1 pl-2 text-[13px]"
+            >
+              {keyword}
+              <button
+                type="button"
+                className="flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                onClick={() => removeKeyword(keyword)}
+                aria-label={`Remove ${keyword}`}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <input
+            id="keywords"
+            className="h-8 min-w-40 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            placeholder="Add a keyword or #hashtag, then press Enter"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") addKeyword();
+            }}
+          />
+        </div>
+        <Button className="h-11 px-5 text-[15px]" disabled={!canSearch} onClick={search}>
+          <Search />
+          {loading ? "Searching…" : "Find conversations"}
+        </Button>
+      </div>
+
+      {/* Where we search, the time range and how keywords are matched */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="flex items-center gap-1.5">
+          <span className="mr-1 text-muted-foreground">Source</span>
+          <span className="inline-flex h-8 items-center gap-1 rounded-md bg-muted px-2.5 font-medium">
+            <Check className="size-3.5" aria-hidden="true" />
+            Bluesky
+          </span>
+        </div>
+
+        <Select
+          items={TIME_RANGES}
+          value={days}
+          onValueChange={(value) => {
+            if (value) setDays(value);
           }}
-        />
-        {keywords.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {keywords.map((keyword) => (
-              <Badge key={keyword} variant="secondary">
-                {keyword}
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  onClick={() => removeKeyword(keyword)}
-                  aria-label={`Remove ${keyword}`}
-                >
-                  <X className="size-3" />
-                </button>
-              </Badge>
+        >
+          <SelectTrigger aria-label="Posted" className="data-[size=default]:h-8">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TIME_RANGES.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
             ))}
-          </div>
-        )}
+          </SelectContent>
+        </Select>
 
-        {/* Source, Posted and Search: one row on wide screens, stacked on phones */}
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <div>
-            <label htmlFor="source" className="text-sm font-medium">
-              Source
-            </label>
-            <Select
-              items={SOURCES}
-              value={source}
-              onValueChange={(value) => {
-                if (value) setSource(value);
-              }}
+        <span className="text-muted-foreground">Match any keyword</span>
+        <span className="flex items-center gap-1.5 text-muted-foreground sm:ml-auto">
+          <ShieldCheck className="size-3.5" aria-hidden="true" />
+          Public posts only
+        </span>
+      </div>
+
+      {/* Quick start: one click fills in the keywords of a life event */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
+        <span className="mr-1 text-sm text-muted-foreground">Quick start</span>
+        {LIFE_EVENTS.map((event) => {
+          // Pressed when the chips are exactly this event's keywords
+          const pressed =
+            event.keywords.length === keywords.length &&
+            event.keywords.every((k) => keywords.includes(k));
+          return (
+            <Button
+              key={event.id}
+              variant="outline"
+              // A pressed pill turns dark: red stays for the main action only
+              className="h-10 rounded-full px-4 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90"
+              aria-pressed={pressed}
+              onClick={() => chooseEvent(event.keywords)}
             >
-              <SelectTrigger
-                id="source"
-                className="mt-1.5 w-full data-[size=default]:h-11"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SOURCES.map((item) => (
-                  <SelectItem
-                    key={item.value}
-                    value={item.value}
-                    disabled={item.disabled}
-                  >
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <label htmlFor="days" className="text-sm font-medium">
-              Posted
-            </label>
-            <Select
-              items={TIME_RANGES}
-              value={days}
-              onValueChange={(value) => {
-                if (value) setDays(value);
-              }}
-            >
-              <SelectTrigger
-                id="days"
-                className="mt-1.5 w-full data-[size=default]:h-11"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TIME_RANGES.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <Button
-            className="h-11 px-5 text-[15px]"
-            disabled={!canSearch}
-            onClick={search}
-          >
-            <Search />
-            {loading ? "Searching…" : "Search"}
-          </Button>
-        </div>
-
-        {/* Quick start: one click fills in the keywords of a life event */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm text-muted-foreground">Quick start</span>
-          {LIFE_EVENTS.map((event) => {
-            // Pressed when the chips are exactly this event's keywords
-            const pressed =
-              event.keywords.length === keywords.length &&
-              event.keywords.every((k) => keywords.includes(k));
-            return (
-              <Button
-                key={event.id}
-                variant={pressed ? "default" : "outline"}
-                className="h-11 rounded-full px-4"
-                aria-pressed={pressed}
-                onClick={() => chooseEvent(event.keywords)}
-              >
-                {event.label}
-              </Button>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+              {event.label}
+            </Button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

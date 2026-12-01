@@ -13,6 +13,7 @@ const ANSWER_JSON_SCHEMA = z.toJSONSchema(DraftAnswer);
 // What the AI needs to write one message
 export type DraftInput = {
   lifeEvent: LifeEventId;
+  sensitive: boolean; // a death, a serious illness or grief: kind words only
   name: string; // the person's display name, or their handle
   postText: string;
   signature: string; // who is writing, e.g. "Alex at Amanet"
@@ -33,6 +34,7 @@ export async function draftMessage(input: DraftInput): Promise<string> {
           role: "user",
           content: JSON.stringify({
             lifeEvent: input.lifeEvent,
+            sensitive: input.sensitive,
             name: input.name,
             post: input.postText.slice(0, 600),
             signature: input.signature,

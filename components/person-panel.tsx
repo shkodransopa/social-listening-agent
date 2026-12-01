@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Copy, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Copy, ExternalLink, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Person } from "@/lib/ai/classify";
-import { eventLabel, initials, timeAgo } from "@/lib/format";
+import { eventLabel, timeAgo } from "@/lib/format";
 import type { Lead } from "@/lib/leads";
 
 // Who the message is from. The agent can change the name; the browser remembers it.
@@ -37,6 +38,7 @@ async function requestDraft(person: Person, agentName: string): Promise<DraftRes
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         lifeEvent: person.ai?.lifeEvent,
+        sensitive: person.ai?.sensitive,
         name: person.authorName ?? person.authorHandle,
         postText: person.postText,
         signature: `${agentName.trim() || DEFAULT_NAME} at ${COMPANY}`,
@@ -86,6 +88,7 @@ async function requestSave(
         postText: person.postText,
         postedAt: person.postedAt,
         lifeEvent: person.ai?.lifeEvent,
+        sensitive: person.ai?.sensitive,
         message,
         status,
       }),
@@ -119,7 +122,10 @@ function LeadsLink() {
 function OutcomeNote({ outcome }: { outcome: Outcome }) {
   if (outcome.kind === "approved") {
     return (
-      <p role="status" className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2">
+      <p
+        role="status"
+        className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900"
+      >
         Saved to Leads as approved. The message is copied and the post is open in a new tab:
         paste it there and send it yourself. <LeadsLink />
       </p>
@@ -236,88 +242,77 @@ export function PersonPanel({ person }: { person: Person }) {
     <section
       ref={panelRef}
       aria-label={`Details for ${name}`}
-      className="scroll-mt-4 space-y-4 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10"
+      className="scroll-mt-4 space-y-4 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10 sm:p-5"
     >
-      {/* Who posted, and a link to the original post */}
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-secondary-foreground"
-        >
-          {initials(name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{name}</p>
-          <p className="truncate text-muted-foreground">
-            @{person.authorHandle} · Bluesky · {timeAgo(person.postedAt)}
-          </p>
-        </div>
-        <a
-          href={person.postUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="shrink-0 font-medium text-primary hover:underline"
-        >
-          View original post
-        </a>
-      </div>
+      <h2 className="font-heading text-base font-semibold">Conversation details</h2>
 
-      <blockquote className="border-l-2 border-primary/40 pl-3 whitespace-pre-line">
-        {person.postText}
-      </blockquote>
+      {/* The post, with a link to the original on Bluesky */}
+      <div className="rounded-lg border bg-background p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary">
+              Bluesky
+            </Badge>
+            <span className="wrap-anywhere">
+              @{person.authorHandle} · {timeAgo(person.postedAt)}
+            </span>
+          </p>
+          <a
+            href={person.postUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="View the original post on Bluesky"
+            title="View the original post"
+            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+          >
+            <ExternalLink />
+          </a>
+        </div>
+        <p className="mt-2 font-semibold wrap-anywhere">{name}</p>
+        <p className="mt-1 whitespace-pre-line">{person.postText}</p>
+      </div>
 
       {ai && ai.lifeEvent !== "none" ? (
         <>
-          {/* What the AI found */}
-          <dl className="grid gap-2 sm:grid-cols-3">
-            <div className="rounded-lg bg-muted/60 p-2.5">
-              <dt className="text-xs text-muted-foreground">Life event</dt>
-              <dd className="font-medium">{eventLabel(ai.lifeEvent)}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 p-2.5">
-              <dt className="text-xs text-muted-foreground">Who posted</dt>
-              <dd className="font-medium">A person, not a brand</dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 p-2.5">
-              <dt className="text-xs text-muted-foreground">Approach</dt>
-              <dd className="font-medium">
-                {ai.lifeEvent === "loss_of_parent" ? "Condolences only" : "Congratulate, no offer"}
-              </dd>
-            </div>
-          </dl>
-          <p>
-            <span className="font-medium">Why this person:</span> {ai.reason}
+          {/* What the AI found, in one line the agent can check */}
+          <p className="rounded-lg bg-muted px-3 py-2">
+            <span className="mr-2 text-xs font-semibold text-muted-foreground">Context</span>
+            {eventLabel(ai.lifeEvent)} · {ai.reason}
           </p>
 
           {/* The message the agent reviews and edits (hidden once a skipped person is saved) */}
           {(!outcome || outcome.lead.message) && (
             <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <label htmlFor="message" className="font-medium">
-                  {outcome ? "Saved message" : "Suggested message"}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="message" className="flex items-center gap-1.5 font-semibold">
+                  <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                  {outcome ? "Saved reply" : "Suggested reply"}
                 </label>
                 {!outcome && (
-                  <span className="text-xs text-muted-foreground">
-                    Edit freely before you approve
-                  </span>
+                  <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
+                    Needs your review
+                  </Badge>
                 )}
               </div>
               <Textarea
                 id="message"
-                className="mt-1.5 min-h-28"
+                className="mt-2 min-h-32"
                 value={message}
-                placeholder={loading ? "Writing a message…" : ""}
+                placeholder={loading ? "Writing a reply…" : ""}
                 disabled={loading || outcome !== null}
                 onChange={(e) => setMessage(e.target.value)}
               />
-              <div className="mt-1 flex justify-between gap-2 text-xs text-muted-foreground">
+              <div className="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span>
-                  {ai.lifeEvent === "loss_of_parent"
-                    ? "Tone: gentle · Condolences only"
+                  {ai.sensitive
+                    ? "Tone: gentle · Sympathy only"
                     : "Tone: warm · No offer in the first message"}
                 </span>
-                <span className={length > MAX_LENGTH ? "font-medium text-destructive" : ""}>
-                  {length} / {MAX_LENGTH}
+                <span>
+                  AI-generated draft ·{" "}
+                  <span className={length > MAX_LENGTH ? "font-medium text-destructive" : ""}>
+                    {length} / {MAX_LENGTH}
+                  </span>
                 </span>
               </div>
             </div>
@@ -336,15 +331,15 @@ export function PersonPanel({ person }: { person: Person }) {
             <OutcomeNote outcome={outcome} />
           ) : (
             <>
-              {/* Who signs the message */}
+              {/* Who signs the reply */}
               <div>
-                <label htmlFor="agent-name" className="font-medium">
-                  Signing as
-                </label>
-                <div className="mt-1.5 flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="agent-name" className="text-muted-foreground">
+                    Signing as
+                  </label>
                   <Input
                     id="agent-name"
-                    className="h-9 max-w-40"
+                    className="h-8 w-32"
                     value={agentName}
                     onChange={(e) => changeName(e.target.value)}
                   />
@@ -356,10 +351,10 @@ export function PersonPanel({ person }: { person: Person }) {
               </div>
 
               {/* The agent decides: write again, skip, or approve */}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 border-t pt-4">
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className="h-10"
                   onClick={regenerate}
                   disabled={loading || saving !== null}
                 >
@@ -368,20 +363,21 @@ export function PersonPanel({ person }: { person: Person }) {
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11 sm:ml-auto"
+                  className="h-10 sm:ml-auto"
                   onClick={() => save("skipped", null)}
                   disabled={loading || saving !== null}
                 >
                   {saving === "skipped" ? "Saving…" : "Skip"}
                 </Button>
-                <Button className="h-11" onClick={approve} disabled={!canApprove}>
+                <Button className="h-10 max-sm:w-full" onClick={approve} disabled={!canApprove}>
                   <Copy />
                   {saving === "approved" ? "Saving…" : "Approve & copy"}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Approving copies the message and opens the original post. You send it yourself,
-                from your own account. Nothing is sent automatically.
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                Review for accuracy and empathy. Approve & copy opens the post: paste the reply
+                there and send it yourself. Nothing is sent automatically.
               </p>
             </>
           )}

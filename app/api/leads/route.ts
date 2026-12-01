@@ -46,6 +46,7 @@ const SaveRequest = z
     postText: z.string().min(1).max(3000),
     postedAt: z.iso.datetime({ offset: true }),
     lifeEvent: z.enum(LIFE_EVENT_IDS),
+    sensitive: z.boolean(),
     message: z.string().trim().max(1000).nullable(),
     status: z.enum(["approved", "skipped"]),
   })

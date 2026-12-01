@@ -43,6 +43,12 @@ wrong. I use it for the write-up.
   prompt got 11 of 12 (it kept a roleplay post). The new one got 12 of 12 and, in a second
   run, 11 of 12: it dropped a parent joking about their newborn. Stricter is the right side
   to err on, because a wrong message to a stranger costs more than one missed person.
+- It adapted a Figma design without adding features: it took the Amanet brand, the dark
+  sidebar and the clearer review labels, and left out what would have needed new features
+  (Reddit and YouTube, Tone/Format menus, a review queue) and the design's sample message,
+  which made an insurance offer. It checked the result with full-size screenshots from a
+  headless Chrome at three widths (1440, 1024 and 390 px), with the search and the AI faked
+  inside the page so no Groq tokens were used.
 - It tested the Approve & copy and Skip buttons in the browser without using Groq: the search
   and the message were faked inside the page, while saving went to the real database. The
   test also found an older bug: on a phone the page was wider than the screen, because a long

@@ -72,7 +72,7 @@ async function requestDelete(id: string): Promise<DeleteResult> {
   }
 }
 
-// The life event tag, plus "Sensitive" for a loss
+// The life event tag, plus "Sensitive" for a death, an illness or grief
 function EventTags({ lead }: { lead: Lead }) {
   return (
     <>
@@ -201,9 +201,10 @@ export function LeadsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-heading text-2xl font-semibold">Leads</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Only saved leads are stored · delete any time
+        <h1 className="font-heading text-2xl font-semibold sm:text-3xl">Leads</h1>
+        <p className="mt-1.5 text-muted-foreground">
+          Everyone you approved or skipped. Only saved leads are stored, and you can delete
+          any of them.
         </p>
       </div>
 
@@ -212,9 +213,10 @@ export function LeadsPage() {
         {FILTERS.map((item) => (
           <Button
             key={item}
-            variant={filter === item ? "default" : "outline"}
+            variant="outline"
             aria-pressed={filter === item}
-            className="h-9 rounded-full px-3.5"
+            // The chosen filter turns dark: red stays for the main actions only
+            className="h-9 rounded-full px-3.5 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90"
             onClick={() => setFilter(item)}
           >
             {item === "all" ? "All" : STATUS_LABELS[item]}
@@ -266,7 +268,7 @@ export function LeadsPage() {
                 <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
                   Life event
                 </th>
-                <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">
+                <th scope="col" className="hidden px-4 py-2.5 font-medium xl:table-cell">
                   Source
                 </th>
                 <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">
@@ -313,7 +315,7 @@ export function LeadsPage() {
                         <EventTags lead={lead} />
                       </div>
                     </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
+                    <td className="hidden px-4 py-3 xl:table-cell">
                       {lead.platform === "bluesky" ? "Bluesky" : lead.platform}
                     </td>
                     <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">

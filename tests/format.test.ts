@@ -50,5 +50,6 @@ describe("eventLabel", () => {
   it("turns an id into the label shown on the page", () => {
     expect(eventLabel("new_baby")).toBe("New baby");
     expect(eventLabel("loss_of_parent")).toBe("Losing a parent");
+    expect(eventLabel("other")).toBe("Other life moment");
   });
 });

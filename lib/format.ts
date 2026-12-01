@@ -8,10 +8,13 @@ export const EVENT_COLORS: Record<LifeEventId, string> = {
   new_home: "border-green-200 bg-green-50 text-green-800",
   loss_of_parent: "border-amber-200 bg-amber-50 text-amber-800",
   new_business: "border-purple-200 bg-purple-50 text-purple-800",
+  other: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 // "new_baby" -> "New baby"
 export function eventLabel(id: LifeEventId): string {
+  // "other" is not a Quick start, so it has no entry in LIFE_EVENTS
+  if (id === "other") return "Other life moment";
   return LIFE_EVENTS.find((event) => event.id === id)?.label ?? id;
 }
 

@@ -9,12 +9,15 @@ import type { Post } from "@/lib/sources/bluesky";
 // 2,800 tokens, so 40 posts (about 3,700) still leave room for 2 searches a minute.
 export const MAX_POSTS_FOR_AI = 40;
 
-// The 4 life events (the same ids as in lib/life-events.ts)
+// The life events the AI can find: the 4 from the brief (the same ids as in
+// lib/life-events.ts), plus "other" for any other big moment in the author's life,
+// like a wedding, retirement or a serious illness
 export const LIFE_EVENT_IDS = [
   "new_baby",
   "new_home",
   "loss_of_parent",
   "new_business",
+  "other",
 ] as const;
 
 // The answer we want from the AI: one result per post.
@@ -24,6 +27,7 @@ const ClassifyAnswer = z.object({
     z.object({
       id: z.number().int(),
       lifeEvent: z.enum([...LIFE_EVENT_IDS, "none"]),
+      sensitive: z.boolean(), // a death, a serious illness or grief: kind words only
       match: z.enum(["strong", "good"]),
       reason: z.string(),
     }),
@@ -36,7 +40,7 @@ const ANSWER_JSON_SCHEMA = z.toJSONSchema(ClassifyAnswer);
 // What the AI says about one post
 export type AiResult = Omit<z.infer<typeof ClassifyAnswer>["results"][number], "id">;
 
-// One of the 4 life events
+// One of the life events above
 export type LifeEventId = (typeof LIFE_EVENT_IDS)[number];
 
 // A post together with what the AI said about it (null if the AI could not check it)
@@ -82,8 +86,19 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
     const result = answer.results.find((r) => r.id === i + 1);
     // If the AI skipped a post, we treat it as "none"
     const ai: AiResult = result
-      ? { lifeEvent: result.lifeEvent, match: result.match, reason: result.reason }
-      : { lifeEvent: "none", match: "good", reason: "The AI gave no answer for this post." };
+      ? {
+          lifeEvent: result.lifeEvent,
+          // A parent's death is always sensitive, even if the AI forgets to say so
+          sensitive: result.sensitive || result.lifeEvent === "loss_of_parent",
+          match: result.match,
+          reason: result.reason,
+        }
+      : {
+          lifeEvent: "none",
+          sensitive: false,
+          match: "good",
+          reason: "The AI gave no answer for this post.",
+        };
     return { ...post, ai };
   });
 }

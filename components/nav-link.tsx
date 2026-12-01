@@ -4,16 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// A link in the header that is colored when its page is open.
-// aria-current="page" also tells screen readers which page this is.
-export function NavLink({ href, children }: { href: string; children: ReactNode }) {
+// A navigation link that knows when its page is open: it gets aria-current="page",
+// which screen readers announce and the styles use (aria-[current=page]:...).
+export function NavLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const active = usePathname() === href;
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className="hover:text-primary aria-[current=page]:text-primary"
-    >
+    <Link href={href} aria-current={active ? "page" : undefined} className={className}>
       {children}
     </Link>
   );

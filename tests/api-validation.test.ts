@@ -25,6 +25,7 @@ const person = {
   postText: "We just brought our daughter home.",
   postedAt: "2026-11-30T10:00:00.000Z",
   lifeEvent: "new_baby",
+  sensitive: false,
   message: "Congratulations!\n— Alex at Amanet",
   status: "approved",
 };
@@ -49,7 +50,13 @@ describe("POST /api/draft", () => {
   });
 
   it("refuses 'none', which is not a life event", async () => {
-    const body = { lifeEvent: "none", name: "Sam", postText: "Hello", signature: "Alex at Amanet" };
+    const body = { lifeEvent: "none", sensitive: false, name: "Sam", postText: "Hello", signature: "Alex at Amanet" };
+    const response = await draft(jsonRequest("/api/draft", body));
+    expect(response.status).toBe(400);
+  });
+
+  it("refuses a request that does not say if the post is sensitive", async () => {
+    const body = { lifeEvent: "other", name: "Sam", postText: "My husband died", signature: "Alex at Amanet" };
     const response = await draft(jsonRequest("/api/draft", body));
     expect(response.status).toBe(400);
   });
@@ -61,6 +68,7 @@ describe("POST /api/leads", () => {
     ["an approved person without a message", { ...person, message: "   " }],
     ["a status that cannot be saved directly", { ...person, status: "contacted" }],
     ["an unknown life event", { ...person, lifeEvent: "new_car" }],
+    ["no sensitive flag", { ...person, sensitive: undefined }],
   ])("refuses %s", async (_name, body) => {
     const response = await saveLead(jsonRequest("/api/leads", body));
     expect(response.status).toBe(400);

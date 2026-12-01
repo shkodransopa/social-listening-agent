@@ -7,9 +7,11 @@ import { isAiBusy } from "@/lib/ai/groq";
 export const maxDuration = 30;
 
 // What the page must send, for example:
-// { "lifeEvent": "new_baby", "name": "Jordan Lee", "postText": "...", "signature": "Alex at Amanet" }
+// { "lifeEvent": "new_baby", "sensitive": false, "name": "Jordan Lee", "postText": "...",
+//   "signature": "Alex at Amanet" }
 const DraftRequest = z.object({
   lifeEvent: z.enum(LIFE_EVENT_IDS),
+  sensitive: z.boolean(),
   name: z.string().trim().min(1).max(100),
   postText: z.string().trim().min(1).max(3000),
   signature: z.string().trim().min(1).max(80),

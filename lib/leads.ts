@@ -29,6 +29,7 @@ export type NewLead = {
   postText: string;
   postedAt: string;
   lifeEvent: LifeEventId;
+  sensitive: boolean;
   message: string | null;
   status: "approved" | "skipped";
 };
@@ -84,8 +85,9 @@ export async function findLead(platform: string, authorHandle: string): Promise<
 // nothing changes, and we get back the saved row with created: false.
 export async function saveLead(lead: NewLead): Promise<{ lead: Lead; created: boolean }> {
   const sql = db();
-  // A loss is sensitive: the agent may only send condolences
-  const sensitive = lead.lifeEvent === "loss_of_parent";
+  // A death, a serious illness or grief is sensitive: the agent may only send kind words.
+  // A parent's death always is.
+  const sensitive = lead.sensitive || lead.lifeEvent === "loss_of_parent";
   const inserted = (await sql`
     INSERT INTO leads (platform, author_handle, author_name, post_url, post_text,
                        posted_at, life_event, sensitive, message, status)

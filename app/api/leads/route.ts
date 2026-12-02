@@ -6,16 +6,13 @@ import { findLead, listLeads, saveLead } from "@/lib/leads";
 
 const DB_ERROR = "The database is not available right now. Please try again.";
 
-// What GET accepts in the address, e.g. /api/leads?status=approved
 const LeadsQuery = z.object({
   status: z.enum(LEAD_STATUSES).optional(),
   platform: z.string().min(1).max(30).default("bluesky"),
   handle: z.string().min(1).max(300).optional(),
 });
 
-// GET /api/leads                                       -> all saved people
-// GET /api/leads?status=approved                       -> only one status
-// GET /api/leads?platform=bluesky&handle=x.bsky.social -> this person, if saved
+// ?status= filters the list; ?handle= looks up one person
 export async function GET(request: NextRequest) {
   const parsed = LeadsQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!parsed.success) {
@@ -35,22 +32,20 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// What the panel sends when the agent approves a person
 const SaveRequest = z.object({
   platform: z.literal("bluesky"),
   authorHandle: z.string().min(1).max(300),
   authorName: z.string().max(300).nullable(),
-  // Only links to posts on bsky.app, so the Leads page never shows a strange link
+  // only links to posts on bsky.app
   postUrl: z.url({ protocol: /^https$/, hostname: /^bsky\.app$/ }),
   postText: z.string().min(1).max(3000),
   postedAt: z.iso.datetime({ offset: true }),
   lifeEvent: z.enum(LIFE_EVENT_IDS),
-  // A page opened before this field existed does not send it, so it is optional
+  // optional: a page opened before a deploy does not send it
   sensitive: z.boolean().default(false),
   message: z.string().trim().min(1).max(1000),
 });
 
-// POST /api/leads -> saves a person (201), or says this person is already saved (409)
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = SaveRequest.safeParse(body);

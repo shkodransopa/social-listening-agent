@@ -2,13 +2,11 @@ import Link from "next/link";
 import { Bookmark, Search } from "lucide-react";
 import { NavLink } from "@/components/nav-link";
 
-// The two pages of the app
 const PAGES = [
   { href: "/", label: "Discover", icon: Search },
   { href: "/leads", label: "Leads", icon: Bookmark },
 ];
 
-// The app's name at the top of the navigation, with what it does under it
 function Brand() {
   return (
     <Link href="/" className="block leading-tight">
@@ -20,7 +18,6 @@ function Brand() {
   );
 }
 
-// Wide screens: a dark sidebar on the left that stays in place while the page scrolls
 export function SiteSidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar px-3 py-6 lg:flex">
@@ -44,7 +41,6 @@ export function SiteSidebar() {
   );
 }
 
-// Phones and small screens: the same navigation as a dark bar at the top
 export function SiteTopBar() {
   return (
     <header className="bg-sidebar lg:hidden">

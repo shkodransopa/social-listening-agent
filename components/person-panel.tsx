@@ -11,8 +11,6 @@ import type { Person } from "@/lib/ai/classify";
 import { eventLabel, timeAgo, withSignature } from "@/lib/format";
 import type { Lead } from "@/lib/leads";
 
-// Who the message is from: "Alex at Moments". The agent can change the name;
-// the browser remembers it.
 const TEAM = "Moments";
 const DEFAULT_NAME = "Alex";
 const NAME_KEY = "moments-agent-name";
@@ -20,23 +18,20 @@ const NAME_KEY = "moments-agent-name";
 // Bluesky allows 300 characters in a post
 const MAX_LENGTH = 300;
 
-// Reads the agent's name saved in this browser (or the default)
 function savedName(): string {
   try {
     return localStorage.getItem(NAME_KEY) || DEFAULT_NAME;
   } catch {
-    return DEFAULT_NAME; // for example a private window that blocks storage
+    return DEFAULT_NAME;
   }
 }
 
-// "Alex" -> "Alex at Moments" (the default name if the field is empty)
 function signatureFor(name: string): string {
   return `${name.trim() || DEFAULT_NAME} at ${TEAM}`;
 }
 
 type DraftResult = { message: string } | { error: string };
 
-// Asks /api/draft to write a message for one person
 async function requestDraft(person: Person, agentName: string): Promise<DraftResult> {
   try {
     const response = await fetch("/api/draft", {
@@ -60,8 +55,7 @@ async function requestDraft(person: Person, agentName: string): Promise<DraftRes
   }
 }
 
-// Asks /api/leads whether this person is already saved. Returns the saved lead or null.
-// If the check fails we go on: saving still refuses the same person twice.
+// if this check fails, saving still refuses the same person twice
 async function findSavedLead(person: Person): Promise<Lead | null> {
   try {
     const query = new URLSearchParams({ platform: "bluesky", handle: person.authorHandle });
@@ -76,7 +70,6 @@ async function findSavedLead(person: Person): Promise<Lead | null> {
 
 type SaveResult = { lead: Lead; alreadySaved: boolean } | { error: string };
 
-// Saves the person to Leads as approved, with the reply, through /api/leads
 async function requestSave(person: Person, message: string): Promise<SaveResult> {
   try {
     const response = await fetch("/api/leads", {
@@ -95,7 +88,7 @@ async function requestSave(person: Person, message: string): Promise<SaveResult>
       }),
     });
     const data = await response.json();
-    // 409: this person was saved before; the answer contains the saved lead
+    // 409: already saved
     if (response.status === 409) return { lead: data.lead, alreadySaved: true };
     if (!response.ok) return { error: data.error ?? "Could not save. Please try again." };
     return { lead: data.lead, alreadySaved: false };
@@ -104,10 +97,9 @@ async function requestSave(person: Person, message: string): Promise<SaveResult>
   }
 }
 
-// What happened with this person in Leads
 type Outcome =
-  | { kind: "already"; lead: Lead } // saved before: found when the panel opened, or when saving
-  | { kind: "approved"; lead: Lead }; // approved just now
+  | { kind: "already"; lead: Lead }
+  | { kind: "approved"; lead: Lead };
 
 function LeadsLink() {
   return (
@@ -117,7 +109,6 @@ function LeadsLink() {
   );
 }
 
-// The note that replaces the buttons once the person is in Leads
 function OutcomeNote({ outcome }: { outcome: Outcome }) {
   if (outcome.kind === "approved") {
     return (
@@ -142,7 +133,6 @@ function OutcomeNote({ outcome }: { outcome: Outcome }) {
   );
 }
 
-// The panel for one person: their post, what the AI found, and a message to edit.
 export function PersonPanel({ person }: { person: Person }) {
   const name = person.authorName ?? person.authorHandle;
   const ai = person.ai;
@@ -150,23 +140,20 @@ export function PersonPanel({ person }: { person: Person }) {
 
   const [agentName, setAgentName] = useState(savedName);
   const [message, setMessage] = useState("");
-  // The first message is written as soon as the panel opens
   const [loading, setLoading] = useState(canDraft);
   const [error, setError] = useState<string | null>(null);
-  // True while the approval is being saved, and what happened in Leads
   const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const panelRef = useRef<HTMLElement>(null);
 
-  // When the panel opens: bring it into view, check Leads, then write the first message.
-  // The list gives each person a new panel (key), so this runs once per person.
+  // runs once per person: the list gives each person a new panel (key)
   useEffect(() => {
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     if (!person.ai || person.ai.lifeEvent === "none") return;
 
-    let cancelled = false; // ignore the answers if the panel closed meanwhile
+    let cancelled = false;
     (async () => {
-      // A person who is already saved gets no new message (and uses no AI tokens)
+      // already saved: no new draft, no AI tokens
       const lead = await findSavedLead(person);
       if (cancelled) return;
       if (lead) {
@@ -197,20 +184,17 @@ export function PersonPanel({ person }: { person: Person }) {
 
   function changeName(value: string) {
     setAgentName(value);
-    // The signature in the reply follows the name right away, without asking the AI again
     setMessage((current) => withSignature(current, signatureFor(value)));
     try {
       localStorage.setItem(NAME_KEY, value);
     } catch {
-      // storage is blocked: the name is just not remembered
+      // storage blocked: the name is not remembered
     }
   }
 
-  // Approve: copy the reply, save the person in Leads as approved and show what happened
   async function approve() {
     const text = message.trim();
-    // Copy right inside the click: browsers block it when it comes later,
-    // for example after waiting for the server
+    // copy inside the click: browsers block it after an await
     navigator.clipboard
       .writeText(text)
       .catch(() => setError("Could not copy the message. Select it and copy it yourself."));
@@ -265,7 +249,6 @@ export function PersonPanel({ person }: { person: Person }) {
             {eventLabel(ai.lifeEvent)} · {ai.reason}
           </p>
 
-          {/* Hidden for a saved lead that has no reply */}
           {(!outcome || outcome.lead.message) && (
             <div>
               <label htmlFor="message" className="flex items-center gap-1.5 font-semibold">
@@ -280,7 +263,6 @@ export function PersonPanel({ person }: { person: Person }) {
                 disabled={loading || outcome !== null}
                 onChange={(e) => setMessage(e.target.value)}
               />
-              {/* A warning for sad news, and the length (Bluesky allows 300 characters) */}
               <div className="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="font-medium text-amber-800">
                   {ai.sensitive && "Sensitive · sympathy only"}
@@ -305,12 +287,11 @@ export function PersonPanel({ person }: { person: Person }) {
             <OutcomeNote outcome={outcome} />
           ) : (
             <>
-              {/* Who signs the reply: the last line of the reply follows this name */}
               <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor="agent-name" className="text-muted-foreground">
                   Signing as
                 </label>
-                {/* Locked while the AI writes, so the new reply gets the name in the field */}
+                {/* locked while the AI writes, so the draft uses this name */}
                 <Input
                   id="agent-name"
                   className="h-8 w-32"

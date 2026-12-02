@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// A navigation link that knows when its page is open: it gets aria-current="page",
-// which screen readers announce and the styles use (aria-[current=page]:...).
+// aria-current marks the open page for screen readers and for the styles
 export function NavLink({
   href,
   className,

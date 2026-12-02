@@ -12,9 +12,7 @@ type ResultsListProps = {
   aiError?: string;
 };
 
-// The people the search found (left) and the panel for the selected person (right).
 export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) {
-  // The person whose panel is open (null = none yet)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = people.find((person) => person.id === selectedId) ?? null;
 
@@ -43,7 +41,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
           </p>
         )}
 
-        {/* Say what the tool looks for, so an empty list does not look like an error */}
         {people.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No life moments found. Moments looks for people sharing a recent life moment: a new
@@ -58,7 +55,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
             const ai = person.ai;
             return (
               <li key={person.id}>
-                {/* The whole card is a button that opens the panel */}
                 <button
                   type="button"
                   aria-pressed={person.id === selectedId}
@@ -103,8 +99,6 @@ export function ResultsList({ people, filteredOut, aiError }: ResultsListProps) 
         </ul>
       </section>
 
-      {/* The panel: on the right on wide screens (it stays in view while you scroll),
-          above the list on smaller screens */}
       <div className="order-first xl:sticky xl:top-4 xl:order-none xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto">
         {selected ? (
           <PersonPanel key={selected.id} person={selected} />

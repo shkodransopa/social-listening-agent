@@ -16,13 +16,11 @@ import { EVENT_COLORS, eventLabel, initials, timeAgo } from "@/lib/format";
 import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/lead-statuses";
 import type { Lead } from "@/lib/leads";
 
-// The choices in each row's status menu
 const STATUS_ITEMS = LEAD_STATUSES.map((status) => ({
   value: status,
   label: STATUS_LABELS[status],
 }));
 
-// The filter pills: all leads, or one status
 type Filter = "all" | LeadStatus;
 const FILTERS: Filter[] = ["all", ...LEAD_STATUSES];
 
@@ -32,7 +30,6 @@ type LeadsResult = { leads: Lead[] } | { error: string };
 type LeadResult = { lead: Lead } | { error: string };
 type DeleteResult = { ok: true } | { error: string };
 
-// Loads all saved leads (newest first) from /api/leads
 async function requestLeads(): Promise<LeadsResult> {
   try {
     const response = await fetch("/api/leads");
@@ -44,7 +41,6 @@ async function requestLeads(): Promise<LeadsResult> {
   }
 }
 
-// Changes the status of one lead through /api/leads/<id>
 async function requestStatusChange(id: string, status: LeadStatus): Promise<LeadResult> {
   try {
     const response = await fetch(`/api/leads/${id}`, {
@@ -60,7 +56,7 @@ async function requestStatusChange(id: string, status: LeadStatus): Promise<Lead
   }
 }
 
-// Deletes one lead through /api/leads/<id>. A lead that is already gone counts as deleted.
+// a lead that is already gone counts as deleted
 async function requestDelete(id: string): Promise<DeleteResult> {
   try {
     const response = await fetch(`/api/leads/${id}`, { method: "DELETE" });
@@ -72,7 +68,6 @@ async function requestDelete(id: string): Promise<DeleteResult> {
   }
 }
 
-// The life event tag, plus "Sensitive" for a death, an illness or grief
 function EventTags({ lead }: { lead: Lead }) {
   return (
     <>
@@ -88,19 +83,17 @@ function EventTags({ lead }: { lead: Lead }) {
   );
 }
 
-// The Leads page: everyone the agent approved, and what happened next.
 export function LeadsPage() {
   const [leads, setLeads] = useState<Lead[] | null>(null); // null while loading
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const [attempt, setAttempt] = useState(0); // "Try again" loads the list once more
-  const [busyId, setBusyId] = useState<string | null>(null); // the row being saved
-  const [confirmId, setConfirmId] = useState<string | null>(null); // the row asking to delete
+  const [attempt, setAttempt] = useState(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Load the list when the page opens (and again after "Try again")
   useEffect(() => {
-    let cancelled = false; // ignore the answer if the page closed meanwhile
+    let cancelled = false;
     requestLeads().then((result) => {
       if (cancelled) return;
       if ("error" in result) setError(result.error);
@@ -125,7 +118,7 @@ export function LeadsPage() {
     setBusyId(null);
   }
 
-  // The first click asks "Confirm delete", the second click deletes
+  // first click asks to confirm, second click deletes
   async function remove(lead: Lead) {
     if (confirmId !== lead.id) {
       setConfirmId(lead.id);
@@ -140,7 +133,6 @@ export function LeadsPage() {
     setBusyId(null);
   }
 
-  // Copies the approved message again, for example if the agent sends it later
   function copyMessage(lead: Lead) {
     if (!lead.message) return;
     navigator.clipboard.writeText(lead.message).then(
@@ -156,7 +148,6 @@ export function LeadsPage() {
     (leads ?? []).filter((lead) => item === "all" || lead.status === item).length;
   const shown = (leads ?? []).filter((lead) => filter === "all" || lead.status === filter);
 
-  // Open the post, copy the saved message, delete (asks first)
   function actions(lead: Lead) {
     const name = lead.authorName ?? lead.authorHandle;
     const confirming = confirmId === lead.id;
@@ -207,14 +198,12 @@ export function LeadsPage() {
         </p>
       </div>
 
-      {/* Filter by status, with how many leads each one has */}
       <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (
           <Button
             key={item}
             variant="outline"
             aria-pressed={filter === item}
-            // The chosen filter turns dark: red stays for the main actions only
             className="h-9 rounded-full px-3.5 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90"
             onClick={() => setFilter(item)}
           >
@@ -292,11 +281,9 @@ export function LeadsPage() {
                           {initials(name)}
                         </span>
                         <div className="min-w-0">
-                          {/* wrap-anywhere: a long handle breaks into lines instead of
-                              making the table wider than a phone screen */}
+                          {/* wrap-anywhere: a long handle must not widen the table on phones */}
                           <p className="font-medium wrap-anywhere">{name}</p>
                           <p className="text-muted-foreground wrap-anywhere">@{lead.authorHandle}</p>
-                          {/* On phones the life event and the date sit here */}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 md:hidden">
                             <EventTags lead={lead} />
                             <span className="text-xs text-muted-foreground">
@@ -337,7 +324,6 @@ export function LeadsPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      {/* On phones the actions sit under the status */}
                       <div className="mt-2 md:hidden">{actions(lead)}</div>
                     </td>
                     <td className="hidden px-4 py-3 md:table-cell">{actions(lead)}</td>

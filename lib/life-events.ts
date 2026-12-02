@@ -1,8 +1,4 @@
-// The 4 life events from the brief: the Quick start pills.
-// The AI also finds other big life moments ("other", see lib/ai/classify.ts).
-// The ids match the lifeEvent column of the Lead table (step 7).
-// The keywords were tested on Bluesky and checked with the AI: we keep the
-// phrases people use about their own life, not the ones used in ads or news.
+// Quick start keywords, tested on Bluesky: phrases people use about their own life
 export const LIFE_EVENTS = [
   {
     id: "new_baby",

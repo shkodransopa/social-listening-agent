@@ -3,7 +3,6 @@ import type { LifeEventId } from "@/lib/ai/classify";
 import { db } from "@/lib/db";
 import type { LeadStatus } from "@/lib/lead-statuses";
 
-// One saved person, the way the app uses it: camelCase names, dates as ISO text
 export type Lead = {
   id: string;
   platform: string;
@@ -20,7 +19,6 @@ export type Lead = {
   createdAt: string;
 };
 
-// What the panel sends when the agent approves a person
 export type NewLead = {
   platform: string;
   authorHandle: string;
@@ -33,8 +31,7 @@ export type NewLead = {
   message: string;
 };
 
-// One row as it comes from the database: snake_case names, dates as Date objects.
-// The CHECK rules in db/schema.sql guarantee the life_event and status values.
+// a row as Neon returns it: snake_case names, dates as Date objects
 type LeadRow = {
   id: string;
   platform: string;
@@ -52,7 +49,6 @@ type LeadRow = {
   updated_at: Date;
 };
 
-// Turns one database row into a Lead
 function toLead(row: LeadRow): Lead {
   return {
     id: row.id,
@@ -71,7 +67,6 @@ function toLead(row: LeadRow): Lead {
   };
 }
 
-// The saved row for one person, or null if this person is not saved
 export async function findLead(platform: string, authorHandle: string): Promise<Lead | null> {
   const sql = db();
   const rows = (await sql`
@@ -80,12 +75,10 @@ export async function findLead(platform: string, authorHandle: string): Promise<
   return rows.length > 0 ? toLead(rows[0]) : null;
 }
 
-// Saves a person. If the same person is already saved (same platform and handle),
-// nothing changes, and we get back the saved row with created: false.
+// a person already saved is not saved again; created says which happened
 export async function saveLead(lead: NewLead): Promise<{ lead: Lead; created: boolean }> {
   const sql = db();
-  // A death, a serious illness or grief is sensitive: the agent may only send kind words.
-  // A parent's death always is.
+  // a parent's death is always sensitive
   const sensitive = lead.sensitive || lead.lifeEvent === "loss_of_parent";
   const inserted = (await sql`
     INSERT INTO leads (platform, author_handle, author_name, post_url, post_text,
@@ -97,13 +90,11 @@ export async function saveLead(lead: NewLead): Promise<{ lead: Lead; created: bo
     RETURNING *`) as LeadRow[];
   if (inserted.length > 0) return { lead: toLead(inserted[0]), created: true };
 
-  // Nothing was inserted, so this person is already saved: return that row
   const existing = await findLead(lead.platform, lead.authorHandle);
   if (!existing) throw new Error("The lead already exists, but it could not be read");
   return { lead: existing, created: false };
 }
 
-// All saved people, newest first. With a status, only the people with that status.
 export async function listLeads(status?: LeadStatus): Promise<Lead[]> {
   const sql = db();
   const rows = (
@@ -114,8 +105,7 @@ export async function listLeads(status?: LeadStatus): Promise<Lead[]> {
   return rows.map(toLead);
 }
 
-// Changes the status of one saved person. Returns null if there is no lead with this id.
-// contacted_at keeps the time the agent marked the person as contacted.
+// contacted_at is set only for "contacted"
 export async function updateLeadStatus(id: string, status: LeadStatus): Promise<Lead | null> {
   const sql = db();
   const rows = (await sql`
@@ -128,7 +118,6 @@ export async function updateLeadStatus(id: string, status: LeadStatus): Promise<
   return rows.length > 0 ? toLead(rows[0]) : null;
 }
 
-// Deletes one saved person. Returns false if there is no lead with this id.
 export async function deleteLead(id: string): Promise<boolean> {
   const sql = db();
   const rows = await sql`DELETE FROM leads WHERE id = ${id} RETURNING id`;

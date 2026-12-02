@@ -5,21 +5,19 @@ import type { LifeEventId } from "@/lib/ai/classify";
 import { MODEL, retryOnJsonFailure } from "@/lib/ai/groq";
 import { DRAFT_PROMPT } from "@/lib/prompts";
 
-// The AI answers with just the message
 const DraftAnswer = z.object({ message: z.string() });
 const ANSWER_JSON_SCHEMA = z.toJSONSchema(DraftAnswer);
 
 export type DraftInput = {
   lifeEvent: LifeEventId;
-  sensitive: boolean; // a death, a serious illness or grief: kind words only
-  name: string; // the person's display name, or their handle
+  sensitive: boolean;
+  name: string;
   postText: string;
-  signature: string; // who is writing, e.g. "Alex at Moments"
+  signature: string;
 };
 
-// Asks the AI to write the first message to one person.
 export async function draftMessage(input: DraftInput): Promise<string> {
-  const groq = new Groq(); // reads GROQ_API_KEY from the environment
+  const groq = new Groq();
   const completion = await retryOnJsonFailure(() =>
     groq.chat.completions.create({
       model: MODEL,
@@ -31,7 +29,7 @@ export async function draftMessage(input: DraftInput): Promise<string> {
           role: "user",
           content: JSON.stringify({
             lifeEvent: input.lifeEvent,
-            // A parent's death is always sensitive
+            // a parent's death is always sensitive
             sensitive: input.sensitive || input.lifeEvent === "loss_of_parent",
             name: input.name,
             post: input.postText.slice(0, 600),
@@ -46,7 +44,6 @@ export async function draftMessage(input: DraftInput): Promise<string> {
     }),
   );
 
-  // Read the AI's JSON and check it against the schema (throws if it does not match)
   const content = completion.choices[0]?.message.content ?? "";
   return DraftAnswer.parse(JSON.parse(content)).message.trim();
 }

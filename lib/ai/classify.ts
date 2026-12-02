@@ -5,13 +5,10 @@ import { MODEL, retryOnJsonFailure } from "@/lib/ai/groq";
 import { CLASSIFY_PROMPT } from "@/lib/prompts";
 import type { Post } from "@/lib/sources/bluesky";
 
-// Groq's free tier allows about 8,000 tokens per minute. 30 posts used about
-// 2,800 tokens, so 40 posts (about 3,700) still leave room for 2 searches a minute.
+// 40 posts use about 3,700 tokens; Groq's free tier allows 8,000 a minute
 export const MAX_POSTS_FOR_AI = 40;
 
-// The life events the AI can find: the 4 from the brief (the same ids as in
-// lib/life-events.ts), plus "other" for any other big moment in the author's life,
-// like a wedding, retirement or a serious illness
+// the brief's 4 events, plus "other" for any other big life moment
 export const LIFE_EVENT_IDS = [
   "new_baby",
   "new_home",
@@ -20,44 +17,40 @@ export const LIFE_EVENT_IDS = [
   "other",
 ] as const;
 
-// The answer we want from the AI: one result per post.
-// This one schema tells the AI what to return AND checks what it returned.
+// one schema tells the AI what to return and checks what it returned
 const ClassifyAnswer = z.object({
   results: z.array(
     z.object({
       id: z.number().int(),
       lifeEvent: z.enum([...LIFE_EVENT_IDS, "none"]),
-      sensitive: z.boolean(), // a death, a serious illness or grief: kind words only
+      sensitive: z.boolean(),
       reason: z.string(),
     }),
   ),
 });
 
-// The same schema in JSON Schema format, which is what Groq understands
 const ANSWER_JSON_SCHEMA = z.toJSONSchema(ClassifyAnswer);
 
 export type AiResult = Omit<z.infer<typeof ClassifyAnswer>["results"][number], "id">;
 
 export type LifeEventId = (typeof LIFE_EVENT_IDS)[number];
 
-// A post together with what the AI said about it (null if the AI could not check it)
+// ai is null when the AI could not check the post
 export type Person = Post & { ai: AiResult | null };
 
-// Asks the AI which posts are real life events.
-// Returns every post with the AI's answer attached, in the same order.
 export async function classifyPosts(posts: Post[]): Promise<Person[]> {
-  // Short ids (1, 2, 3...) and texts cut to 300 characters keep the request small
+  // short ids and texts cut to 300 characters keep the request small
   const input = JSON.stringify(
     posts.map((post, i) => ({ id: i + 1, text: post.postText.slice(0, 300) })),
   );
-  // The AI does not know today's date; it needs it to tell recent events from old ones
-  const today = new Date().toISOString().slice(0, 10); // e.g. "2026-11-29"
+  // the AI needs today's date to tell recent events from old ones
+  const today = new Date().toISOString().slice(0, 10);
 
   const groq = new Groq(); // reads GROQ_API_KEY from the environment
   const completion = await retryOnJsonFailure(() =>
     groq.chat.completions.create({
       model: MODEL,
-      reasoning_effort: "low", // less thinking = fewer tokens, enough for sorting
+      reasoning_effort: "low",
       max_completion_tokens: 3000,
       messages: [
         { role: "system", content: CLASSIFY_PROMPT },
@@ -74,17 +67,16 @@ export async function classifyPosts(posts: Post[]): Promise<Person[]> {
     }),
   );
 
-  // Read the AI's JSON and check it against the schema (throws if it does not match)
   const content = completion.choices[0]?.message.content ?? "";
   const answer = ClassifyAnswer.parse(JSON.parse(content));
 
   return posts.map((post, i) => {
     const result = answer.results.find((r) => r.id === i + 1);
-    // If the AI skipped a post, we treat it as "none"
+    // a skipped post counts as "none"
     const ai: AiResult = result
       ? {
           lifeEvent: result.lifeEvent,
-          // A parent's death is always sensitive, even if the AI forgets to say so
+          // a parent's death is always sensitive
           sensitive: result.sensitive || result.lifeEvent === "loss_of_parent",
           reason: result.reason,
         }

@@ -4,14 +4,12 @@ import { deleteLead, updateLeadStatus } from "@/lib/leads";
 
 const DB_ERROR = "The database is not available right now. Please try again.";
 
-// Every lead id is a uuid, e.g. "ab8afc23-9206-407b-9c84-b12882b70dad"
 const LeadId = z.uuid();
 const UpdateRequest = z.object({ status: z.enum(LEAD_STATUSES) });
 
-// In Next.js 16, params is a Promise: we await it to read the id from the address
+// Next.js 16: params is a Promise
 type Context = { params: Promise<{ id: string }> };
 
-// PATCH /api/leads/<id> with { "status": "contacted" } -> changes the status
 export async function PATCH(request: Request, { params }: Context) {
   const { id } = await params;
   const body = await request.json().catch(() => null);
@@ -30,7 +28,6 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
-// DELETE /api/leads/<id> -> deletes the lead
 export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   if (!LeadId.safeParse(id).success) {

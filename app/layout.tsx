@@ -26,7 +26,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        {/* Sidebar on the left (wide screens); the page on the right */}
         <div className="flex min-h-dvh">
           <SiteSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
